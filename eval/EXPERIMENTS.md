@@ -142,8 +142,8 @@ After a failed gate, cost and time without the recorded first attempt:
 
 By recording, consult against escalate: `b1` $0.26 and $0.26, `b1` again $0.24 and $0.27, `s4` $0.12 and $0.23, `s6` $0.11 and $0.62.
 
-Verdict: NULL. Acceptance, the primary metric, is the same in every arm that tried again, a plain retry included, and the cost ranges overlap. Consult was never dearer than escalate on the same failure, which is a direction and not a result at k=4 with three failures of one kind. What the run does show is that a second try is worth having: stopping shipped nothing.
+Verdict: NULL. Acceptance, the primary metric, is the same in every arm that tried again, a plain retry included, and the cost ranges overlap. Consult was never dearer than escalate on the same failure, which is a direction and not a result at k=4 with three failures of one kind. Stopping scores 0 by construction, since only failures were replayed, so the run says nothing about whether a retry is worth its price.
 
-Spend: $6.92 under a cap of $8, from the ledgers: $3.18 for the twelve first attempts, $3.12 for the eleven retry runs with their advice, $0.59 for three Haiku runs of item03 and $0.03 for two probes of the advisor's flags.
+Spend: $6.92 under a cap of $8, from the ledgers and rounded: $3.17 for the twelve first attempts, $3.12 for the eleven retry runs with their advice, $0.59 for three Haiku runs of item03 and $0.03 for two probes of the advisor's flags.
 
 Lesson: (1) This workload cannot separate the arms, because one more try is enough for each of them; the next comparison needs an item that Haiku fails twice. (2) The retry prompt names the gate command, so 10 of the 11 retries ran the gate themselves and 7 opened the check's source (6 of 7 without advice, 1 of 4 with it). They worked against a test they could run; a gate the worker cannot run is a different question. (3) A rescue does not prove the advice right: on the first `b1` run Sonnet blamed a `break` inside a `select`, and that fix applied alone still fails the gate, because the collector also waits for all work to be handed out before it looks at errors. Haiku found the rest.

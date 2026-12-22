@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/noelruault/router"
@@ -67,24 +68,6 @@ func TestItemSelection(t *testing.T) {
 	long := uncheckedItems("- [ ] plain text item\n")
 	if long[0].id() != "plain text item" {
 		t.Errorf("fallback id = %q", long[0].id())
-	}
-}
-
-func TestFlipDone(t *testing.T) {
-	p := writePlan(t, "# plan\n- [x] `T0` done\n- [ ] `T1` build it\n- [ ] `T1` build it\n")
-	if err := flipDone(p, item{line: "- [ ] `T1` build it"}); err != nil {
-		t.Fatal(err)
-	}
-	data, _ := os.ReadFile(p)
-	// Only the FIRST matching line flips (that is the one the cycle built);
-	// everything else must be byte-identical.
-	want := "# plan\n- [x] `T0` done\n- [x] `T1` build it\n- [ ] `T1` build it\n"
-	if string(data) != want {
-		t.Errorf("flip mismatch:\n%s", data)
-	}
-	// A vanished line means the cycle already handled it — not an error.
-	if err := flipDone(p, item{line: "- [ ] `gone` rewritten by the cycle"}); err != nil {
-		t.Errorf("vanished line must not error: %v", err)
 	}
 }
 
@@ -388,6 +371,79 @@ func TestWalkStopsOnClaudeError(t *testing.T) {
 	}
 }
 
+// TestOnlyThePassingItemStaysTicked: a cycle can write to the plan, so a box it ticks counts only for the item that cycle passed. Any other tick would make the next run skip work nobody checked.
+func TestOnlyThePassingItemStaysTicked(t *testing.T) {
+	const plan = "- [x] `Z` before\n- [ ] `A` first\n- [ ] `B` second\n- [ ] no id\n"
+	tests := []struct {
+		name   string
+		edited string // what the cycle leaves in the plan
+		claude string // "" for a good envelope
+		gate   string
+		want   string
+		code   int
+	}{
+		{
+			name:   "gate fails, every box ticked",
+			edited: strings.ReplaceAll(plan, "[ ]", "[x]"),
+			gate:   "false",
+			want:   plan,
+			code:   1,
+		},
+		{
+			name:   "claude fails after ticking its box",
+			edited: strings.Replace(plan, "- [ ] `A`", "- [x] `A`", 1),
+			claude: errEnvelope("exploded"),
+			gate:   "true",
+			want:   plan,
+			code:   1,
+		},
+		{
+			name:   "gate fails, ticked line reworded and a note added",
+			edited: strings.Replace(plan, "- [ ] `A` first", "- [X] `A` first (done)\nnote", 1),
+			gate:   "false",
+			want:   strings.Replace(plan, "- [ ] `A` first", "- [ ] `A` first (done)\nnote", 1),
+			code:   1,
+		},
+		{
+			name:   "gate passes, only the finished item keeps its tick",
+			edited: strings.ReplaceAll(plan, "[ ]", "[x]"),
+			gate:   "true",
+			want:   strings.Replace(plan, "- [ ] `A`", "- [x] `A`", 1),
+		},
+		{
+			name:   "gate passes, a finished item reworded by its cycle keeps its tick",
+			edited: strings.Replace(plan, "- [ ] `A` first", "- [x] `A` first (done)", 1),
+			gate:   "true",
+			want:   strings.Replace(plan, "- [ ] `A` first", "- [x] `A` first (done)", 1),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := writePlan(t, plan)
+			fakeExec(t, func(string, []string) (string, error) {
+				if err := os.WriteFile(p, []byte(tt.edited), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				if tt.claude != "" {
+					return tt.claude, nil
+				}
+				return envelope(0.01, 1, 1, 1, 0), nil
+			})
+			var out, errb bytes.Buffer
+			if code := run([]string{"run", p, "-no-triage", "-max", "1", "-gate", tt.gate}, &out, &errb); code != tt.code {
+				t.Errorf("exit %d, want %d; stderr: %s", code, tt.code, errb.String())
+			}
+			got, err := os.ReadFile(p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != tt.want {
+				t.Errorf("plan after the run:\n%s\nwant:\n%s", got, tt.want)
+			}
+		})
+	}
+}
+
 // TestWalkAllDone: a fully checked plan is exit 0 without a single exec.
 func TestWalkAllDone(t *testing.T) {
 	fakeExec(t, func(string, []string) (string, error) {
@@ -497,6 +553,19 @@ func TestIsolatedWorkerDisablesCustomizationsAndPersistence(t *testing.T) {
 	}
 }
 
+// handOver returns a descriptor for f that router can own, as if inherited. Passing f.Fd() would leave two owners, and the garbage collector would close the number again after another file had taken it.
+func handOver(t *testing.T, f *os.File) int {
+	t.Helper()
+	fd, err := syscall.Dup(int(f.Fd()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return fd
+}
+
 func TestIsolatedWorkerReadsOAuthTokenFromDescriptor(t *testing.T) {
 	reader, writer, err := os.Pipe()
 	if err != nil {
@@ -508,7 +577,7 @@ func TestIsolatedWorkerReadsOAuthTokenFromDescriptor(t *testing.T) {
 	if err := writer.Close(); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("ROUTER_CLAUDE_OAUTH_TOKEN_FILE_DESCRIPTOR", fmt.Sprint(reader.Fd()))
+	t.Setenv("ROUTER_CLAUDE_OAUTH_TOKEN_FILE_DESCRIPTOR", fmt.Sprint(handOver(t, reader)))
 	token, err := isolatedWorkerOAuthToken(true)
 	if err != nil {
 		t.Fatal(err)
@@ -557,8 +626,9 @@ func TestIsolatedWorkerKeepsTheLedgerOutOfClaude(t *testing.T) {
 		t.Fatal(err)
 	}
 	ledgerPath := ledger.Name()
-	if ledger.Fd() < 4 {
-		t.Fatalf("ledger descriptor = %d, test requires a descriptor distinct from Claude OAuth fd 3", ledger.Fd())
+	ledgerFD := handOver(t, ledger)
+	if ledgerFD < 4 {
+		t.Fatalf("ledger descriptor = %d, test requires a descriptor distinct from Claude OAuth fd 3", ledgerFD)
 	}
 	reader, writer, err := os.Pipe()
 	if err != nil {
@@ -570,7 +640,7 @@ func TestIsolatedWorkerKeepsTheLedgerOutOfClaude(t *testing.T) {
 	if err := writer.Close(); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("ROUTER_CLAUDE_OAUTH_TOKEN_FILE_DESCRIPTOR", fmt.Sprint(reader.Fd()))
+	t.Setenv("ROUTER_CLAUDE_OAUTH_TOKEN_FILE_DESCRIPTOR", fmt.Sprint(handOver(t, reader)))
 	bin := t.TempDir()
 	script := filepath.Join(bin, "claude")
 	body := fmt.Sprintf("#!/bin/sh\n"+
@@ -578,14 +648,14 @@ func TestIsolatedWorkerKeepsTheLedgerOutOfClaude(t *testing.T) {
 		"test ! -e /dev/fd/%d || exit 22\n"+
 		"token=$(cat <&3) || exit 23\n"+
 		"test \"$token\" = pipe-only-token || exit 24\n"+
-		"printf '%%s' '{\"result\":\"done\",\"session_id\":\"s\",\"total_cost_usd\":0.01,\"num_turns\":1,\"modelUsage\":{\"claude-haiku-4-5\":{\"inputTokens\":7,\"outputTokens\":3,\"cacheReadInputTokens\":2,\"cacheCreationInputTokens\":1}}}'\n", ledger.Fd())
+		"printf '%%s' '{\"result\":\"done\",\"session_id\":\"s\",\"total_cost_usd\":0.01,\"num_turns\":1,\"modelUsage\":{\"claude-haiku-4-5\":{\"inputTokens\":7,\"outputTokens\":3,\"cacheReadInputTokens\":2,\"cacheCreationInputTokens\":1}}}'\n", ledgerFD)
 	if err := os.WriteFile(script, []byte(body), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	plan := writePlan(t, "- [ ] `A` [d1] private ledger\n")
 	var out, errb bytes.Buffer
-	code := run([]string{"run", plan, "-routes", "1-2:haiku:low", "-no-triage", "-isolated-worker", "-ledger-fd", fmt.Sprint(ledger.Fd())}, &out, &errb)
+	code := run([]string{"run", plan, "-routes", "1-2:haiku:low", "-no-triage", "-isolated-worker", "-ledger-fd", fmt.Sprint(ledgerFD)}, &out, &errb)
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, errb.String())
 	}

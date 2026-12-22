@@ -46,9 +46,9 @@ Every routing change gets A/B'd through `eval/` and lands here with its caveats,
 | triage rubric (`router.DifficultyBands`) | **keep**, small effect | +0.6/12 route agreement in two independent batches; systematically fixes implicit-d5 items. Details below. |
 | per-band effort (`-routes ...:low`) | **directional only** | one walk run: same 5/5 accepted, 7% cheaper, 24% faster wall clock. k=1 cannot establish 7%. |
 | routing vs no routing at all | **saves, on one mixed plan** | E005 frontier: routing $1.69 vs flat-sonnet $2.35 for the same 4/4, so 28% cheaper. E004: on an all-easy plan routing cost 4x flat-haiku. The saving tracks how mixed the plan is, not router itself. |
-| `-escalate` | **better than stopping, not shown better than a plain retry** | E008: 4/4 rescued for $0.35 on average, where stopping ships nothing. Retrying on the same model also rescued 3/3, for $0.33. One item, three recorded failures. |
+| `-escalate` | **works, not shown better than a plain retry** | E008: 4/4 rescued for $0.35 on average. Retrying on the same model also rescued 3/3, for $0.33. One item, three recorded failures. |
 | `-consult` | **null against `-escalate`** | E008: 4/4 rescued for $0.18 on average against $0.35, with overlapping ranges. Never dearer on the same failure. Stays opt-in. |
-| ledger every cycle (`outcome`) | **mechanically confirmed** | walk ledgers carry every cycle and the harness reads spend back from them; the failure tags are covered by unit tests only, for the same reason. |
+| ledger every cycle (`outcome`) | **mechanically confirmed** | walk ledgers carry every cycle and the harness reads spend back from them; the E008 ledgers carry the `fail` and `escalated` tags too. |
 
 ### Routing does save money, on a plan the cheap model cannot finish alone
 
@@ -62,6 +62,8 @@ E005 (2026-07-31) built a workload where the cheap model genuinely fails (`eval/
 | item04 bounded Fetch | d5 | 1/2 | 0.21 | 2/2 | 0.78 | sonnet |
 
 Summing the frontier gives **$1.69 for 4/4** against **$2.35 for flat-sonnet**, a 28% saving at identical acceptance. `flat-haiku` is cheaper still at $0.49 but ships 2/4, so it is not competing. The mechanism is visible rather than inferred: haiku on item03 costs $0.10 and delivers nothing, so under-routing that item is $0.10 of waste on top of sonnet's $0.73.
+
+**Later runs weaken this.** In E008 Haiku passed item03 in 2 of 3 tries and item04 in 8 of 12, so the 0/2 above did not repeat and the 28% is one observation, not a rate. The setup had changed in between: a newer Claude Code, its safe mode and a test timeout.
 
 **The shipped table is not the frontier.** Applied to this workload it costs at least $2.11 for the same 4/4, because it routes item02 to sonnet where haiku succeeds 2/2 ($0.42 of overpay) and item04 to opus where sonnet already succeeds 2/2. That is w07's calibration job, and it means the table currently sits at least 25% above optimal here while also being beaten by plain flat-sonnet.
 
@@ -97,9 +99,9 @@ Read the last two rows before the first two. The deliberately-under-routed table
 
 So this workload has **no discriminating power over models**, and until that is fixed it cannot judge routing at all. On tasks this size, paying for sonnet and opus buys nothing measurable, which is itself worth knowing before quoting a route table as tuned. A workload that discriminates needs items a cheap model reliably fails, not merely items the rubric labels hard: the two are not the same thing, and this run is the proof.
 
-### After a failure: a second try pays, and which kind is not settled
+### After a failure: every kind of retry worked on one item
 
-E008 (2026-12-22) is the first run here with a gate that can fail, on `hardgo` item04. Haiku failed it three times in twelve, and every arm below started from those same recorded failures. Accepted means the hidden test passed; cost and time leave out the first attempt.
+E008 (2026-12-22) is the first run here where a gate did fail, on `hardgo` item04. Haiku failed it three times in twelve, and every arm below started from those same recorded failures. Accepted means the hidden test passed; cost and time leave out the first attempt.
 
 | after the failure | accepted | added cost, mean (range) | added time, mean |
 |---|---|---|---|

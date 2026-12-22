@@ -212,7 +212,8 @@ One open item per line:
   Mark them yourself when you can; you have the context triage has to infer.
 - Cycles run in the checklist's directory and may edit the checklist itself
   (the file is re-read before every item), so items may append notes or new
-  items for later ones.
+  items for later ones. router ticks the boxes: a box a cycle ticks for an
+  item that did not pass is opened again.
 
 ## Difficulty bands
 
@@ -552,11 +553,18 @@ func walk(cfg config, stdout, stderr io.Writer) int {
 		it := items[0]
 		d, marked := router.DifficultyMarker(it.line)
 		model, effort := routeFor(cfg, d, marked)
-		result := attempt(cfg, it, n, model, effort, retryContext{}, stdout)
+		var planErr error
+		// Both tries settle against the same data: a failed first try may already have reworded the line the retry finishes.
+		try := func(model, effort string, prior retryContext) attemptResult {
+			result := attempt(cfg, it, n, model, effort, prior, stdout)
+			planErr = settle(cfg.abs, string(data), result.failure == "")
+			return result
+		}
+		result := try(model, effort, retryContext{})
 
 		// One retry whatever the flags, never a third try, so a genuinely broken item still stops the walk instead of burning the budget on it.
 		// -consult and -escalate share that retry: the first adds a diagnosis to it, the second moves it one band heavier and one effort level up. Each cycle here is gated by the budget like any other.
-		if result.failure != "" && (cfg.escalate || cfg.advisorModel != "") && canSpend(cfg, stdout) {
+		if result.failure != "" && planErr == nil && (cfg.escalate || cfg.advisorModel != "") && canSpend(cfg, stdout) {
 			next := retryContext{failure: result.failure}
 			if cfg.advisorModel != "" {
 				next.advice = consult(cfg, it, n, describe(model, effort), result, stdout)
@@ -571,7 +579,7 @@ func walk(cfg config, stdout, stderr io.Writer) int {
 					}
 					model, effort = up, upEffort
 				}
-				result = attempt(cfg, it, n, model, effort, next, stdout)
+				result = try(model, effort, next)
 				if result.failure == "" && next.advice != "" {
 					fmt.Fprintf(stdout, "rescued %s: %s finished it with advice from %s\n", it.id(), describe(model, effort), describe(cfg.advisorModel, cfg.advisorEffort))
 				}
@@ -581,8 +589,8 @@ func walk(cfg config, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stderr, "FAIL %s %s\n", it.id(), result.failure)
 			return 1
 		}
-		if err := flipDone(cfg.abs, it); err != nil {
-			fmt.Fprintf(stderr, "FAIL %s (checkbox flip): %v\n", it.id(), err)
+		if planErr != nil {
+			fmt.Fprintf(stderr, "FAIL %s (checklist): %v\n", it.id(), planErr)
 			return 1
 		}
 	}
@@ -811,6 +819,9 @@ func triage(cfg config, stdout, stderr io.Writer) {
 	out, execErr := runClaude(cfg, args)
 	elapsed := time.Since(start)
 	env := router.ParseEnvelope(out)
+	if err := settle(cfg.abs, string(data), false); err != nil {
+		fmt.Fprintf(stderr, "triage (checklist): %v\n", err)
+	}
 	appendUsage(cfg, env, router.UsageRecord{
 		TS: time.Now().Unix(), Cycle: 0, Model: cfg.triageModel, SessionID: env.SessionID,
 		CostUSD: env.CostUSD, InTok: env.InTok, OutTok: env.OutTok,
@@ -1017,20 +1028,4 @@ func runGate(cfg config) (output string, err error) {
 		return string(out), fmt.Errorf("%q: %v: %s", cfg.gate, err, router.CapRunes(strings.TrimSpace(string(out)), 300))
 	}
 	return "", nil
-}
-
-// flipDone marks the item's line "- [x]" in place. The file is re-read and matched by trimmed line content, not remembered index: the claude cycle runs in the same directory and may legitimately edit the checklist (append notes, renumber, even check the box itself). A vanished line therefore means the cycle already handled it and is not an error.
-func flipDone(path string, it item) error {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return err
-	}
-	lines := strings.Split(string(data), "\n")
-	for i, l := range lines {
-		if strings.TrimSpace(l) == it.line {
-			lines[i] = strings.Replace(l, "[ ]", "[x]", 1)
-			return os.WriteFile(path, []byte(strings.Join(lines, "\n")), 0o644)
-		}
-	}
-	return nil
 }

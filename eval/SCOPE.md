@@ -54,7 +54,7 @@ An agent may **not**, without the maintainer: change a shipped default (route ta
 `hardgo` (E005) taught this distinction, and it decides which questions a workload can answer:
 
 - **Acceptance failure**: the gate goes green and the hidden acceptance test catches the work as wrong. That is what `hardgo` produces, because the gate runs the model's own tests and a confidently wrong implementation writes tests that agree with it. Enough to measure routing's effect on **what ships**: the frontier, table calibration, effort.
-- **Gate failure (a red cycle)**: the walk itself sees the failure, stops, and `-escalate` can fire. Nothing so far has produced one, so `-escalate` stays unmeasurable no matter how hard the items get.
+- **Gate failure (a red cycle)**: the walk itself sees the failure, stops, and `-escalate` can fire. Nothing produced one until E008 (2026-12-22), which gave `hardgo` a gate with its own tests and replayed the failures.
 
 Measuring `-escalate` therefore needs a gate with **independent** teeth, not harder items: a gate that runs something the cycle did not author. Candidates: ship a visible spec-test per item that the item must make pass (needs the gate to skip packages not yet written), or have the gate run a fuzz target or a benchmark threshold committed with the fixture. Until one exists, w06 is blocked on gate design, not on workload difficulty.
 
