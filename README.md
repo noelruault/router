@@ -1,6 +1,6 @@
 # router
 
-router works through a markdown checklist with [Claude Code](https://claude.com/claude-code), one item at a time, and picks the Claude model for each item from how hard it is. You set which model takes easy, medium and hard work, and a command that must pass before an item counts as done. Every run records what it cost.
+router works through a markdown checklist with [Claude Code](https://claude.com/claude-code), one item at a time, and picks the Claude model for each item from how hard it is. It has a table for easy, medium and hard work that you can replace, and you set a command that must pass before an item counts as done. Every run records what it cost.
 
 It is a command-line tool and a Go library. [loopctl](https://github.com/noelruault/loopctl) uses the library for loops that run unattended; the command is for a plan you want finished while you watch.
 
@@ -31,13 +31,14 @@ git clone https://github.com/noelruault/router
 cp -R router/examples /tmp/router-demo && cd /tmp/router-demo
 export PATH="$PWD/fake-claude:$PATH"
 
-router run plan.md -routes "1-2:haiku,3-4:sonnet,5:opus" -dry
-router run plan.md -routes "1-2:haiku,3-4:sonnet,5:opus" -gate "ls *.txt"
+router run plan.md -dry
+router run plan.md -gate "ls *.txt"
 ```
 
-The first command prints the model each item would use and runs nothing. The second prints one line per item, with the costs invented by the stand-in:
+The first command prints the model each item would use and runs nothing. The second prints the table it uses and one line per item, with the costs invented by the stand-in:
 
 ```
+routes: 1-2:haiku,3-4:sonnet,5:opus (built in; -routes or -model replaces it)
 $0.01 · 3 turns · 1.5k tok (cache read 45.0k, create 0) · 0m00s · greet
 $0.01 · 3 turns · 1.5k tok (cache read 45.0k, create 0) · 0m00s · parse
 $0.01 · 3 turns · 1.5k tok (cache read 45.0k, create 0) · 0m00s · queue
@@ -65,10 +66,12 @@ Read [Safety](#safety) first. Write a checklist in the directory where the work 
 ```
 
 ```sh
-router run plan.md -routes "1-2:haiku,3-4:sonnet,5:opus" -gate "go test ./..." -budget-usd 5
+router run plan.md -gate "go test ./..." -budget-usd 5
 ```
 
-- `[d1]` to `[d5]` is the difficulty, and `-routes` maps it to a model. Items without a marker are marked first by one cheap cycle; `-no-triage` skips that.
+- `[d1]` to `[d5]` is the difficulty, and it picks the model: Haiku for 1 and 2, Sonnet for 3 and 4, Opus for 5, in the latest version `claude` has of each. The run says so in its first line. Items without a marker are marked first by one cheap cycle; `-no-triage` skips that, and those items then run on Claude Code's default model.
+- `-routes "1-3:haiku,4-5:sonnet"` replaces that table. `-model sonnet` alone runs every item on one model and marks nothing, because the markers would not matter. `-routes ""` uses no table at all.
+- Up to version 0.6.0 a run without these flags used Claude Code's default model for every item. The same command can now cost a different amount and give different results. [Does routing save money?](#does-routing-save-money) says when one model is the better choice.
 - Each open item is one `claude -p` cycle, run in the checklist's directory. Items run from top to bottom.
 - An item is done when Claude reports no error and the `-gate` command exits 0. Only then is its box ticked, and a box Claude ticks for another item of your plan is opened again. If you interrupt a run, check the boxes yourself.
 - A failure stops the run with exit code 1, and running it again continues from that item. `-escalate` first retries the item once, one difficulty band higher.
@@ -87,7 +90,7 @@ When you are stuck on something that is not in a checklist, write the problem an
 router consult problem.md -ask opus:high
 ```
 
-The advisor reads the file and the project, and has no tool to change either. router adds the answer to the file, under a dated heading. Try it, and replace `open` in the line `Verdict: open` with one word: `worked`, `partly` or `failed`. Write why on the line below it. Then ask again if you need to: the same advisor continues its session, and another one starts fresh and sees the whole file, your verdicts included.
+Without `-ask` the advisor is `opus`. The advisor reads the file and the project, and has no tool to change either. router adds the answer to the file, under a dated heading. Try it, and replace `open` in the line `Verdict: open` with one word: `worked`, `partly` or `failed`. Write why on the line below it. Then ask again if you need to: the same advisor continues its session, and another one starts fresh and sees the whole file, your verdicts included.
 
 Before the first question router checks, for free, that the file says what happens, what you ruled out and what you ask. If a part is missing it names it and asks nothing; `-anyway` asks as it is. [examples/problem.md](examples/problem.md) shows a complete file.
 
@@ -129,7 +132,14 @@ Sometimes. It depends on how mixed the plan is. These are small measurements wit
 | [`hardgo`](eval/workloads/hardgo), 4 items, one that Haiku failed in both tries | **$1.69, 4 of 4** (added up from per-item runs, with the best model picked for each item) | Sonnet $2.35, 4 of 4; Haiku $0.49, 2 of 4 |
 | [`tinygo`](eval/workloads/tinygo), 5 easy items | $1.39, 5 of 5 | Haiku **$0.35**, 5 of 5; Sonnet $1.48, 5 of 5; Opus $1.93, 5 of 5 |
 
-On the mixed plan the best possible routing cost 28% less than Sonnet alone. On the easy plan it cost four times more than Haiku alone. Each number comes from one or two runs, so treat them as directions. The table suggested in [REFERENCES.md](REFERENCES.md) is not that best routing: on `hardgo` it would cost at least $2.11.
+On the mixed plan the best possible routing cost 28% less than Sonnet alone. On the easy plan it cost four times more than Haiku alone. Each number comes from one or two runs, so treat them as directions.
+
+The built-in table is not that best routing:
+
+- On `tinygo` it is the "routed" column: less than Opus for everything ($1.39 and $1.93), about the same as Sonnet for everything (the ranges overlap), and four times as much as Haiku for everything. Every item was accepted in all four (entry E004).
+- On `hardgo` it was not run. Added up from per-item runs it comes to $2.11, against $2.35 for Sonnet alone, but the table sends the hardest item to Opus and that was never tried: the sum uses Sonnet's price for it (entry E005). The real cost is probably higher.
+
+So it is a reasonable start for a plan with mixed items. If all your items are easy, `-model haiku` is cheaper.
 
 These items do not separate the models as cleanly as the table suggests: in later runs Haiku passed that failed item in 2 of 3 tries, so read the 28% as one observation.
 

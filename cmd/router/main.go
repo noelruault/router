@@ -1,11 +1,11 @@
 // Command router is a foreground checklist executor: walk a finite markdown plan item-by-item, each unchecked "- [ ]" line one `claude -p` cycle on the model the item's [dN] difficulty marker routes to. It is the foreground sibling of loopctl's unattended runner, for the "run this plan to done while I watch" case.
 //
 //	router run <checklist.md> [flags]
-//	router consult <problem.md> -ask <advisor>   (a second opinion, no checklist)
+//	router consult <problem.md> [-ask <advisor>]   (a second opinion, no checklist)
 //
 // Plain checklists work too: when open items lack [dN] markers, a triage pre-pass (one cheap cycle, default haiku, -no-triage to skip) annotates the file in place so the walk routes on the markers it wrote.
 //
-// Per item: pick the first unchecked line, route its model and effort ([dN] through -routes, else -model/-effort, else the CLI's own default), run one claude cycle in the checklist's directory, then the -gate command.
+// Per item: pick the first unchecked line, route its model and effort ([dN] through -routes or the built-in table, else -model/-effort, else the CLI's own default), run one claude cycle in the checklist's directory, then the -gate command.
 // Only when BOTH agree (envelope not is_error AND gate exit 0) is the checkbox flipped to "- [x]", so a crash mid-item re-runs that item rather than silently skipping it.
 // Every cycle is ledgered, failures included: they bill too, so a budget that ignored them would not be a budget.
 // Any failure stops the walk (exit 1): a finite plan has ordering, and steamrolling past a broken step compounds the damage. -escalate buys the failed item one retry at the next band up first, and each -consult advisor one retry with its advice.
@@ -91,10 +91,13 @@ type config struct {
 	oauthToken     []byte
 }
 
+// defaultRoutes stays out of router.ParseRoutes, where loopctl relies on an empty spec meaning that routing is off.
+const defaultRoutes = "1-2:haiku,3-4:sonnet,5:opus"
+
 // helpText is the guide printed by `router help` (and -h/--help anywhere):
 // enough that a human — or an agent driving this binary — can use it without reading the source. Flag defaults are appended by the flag set.
 const helpText = `usage: router run <checklist.md> [flags]
-       router consult <problem.md> -ask <advisor> [-anyway]
+       router consult <problem.md> [-ask <advisor>] [-anyway]
        router consult -list [dir]
 
 Walk a markdown checklist to done, one claude -p cycle per unchecked item,
@@ -115,13 +118,29 @@ goes verbatim to --effort (low/medium/high/xhigh/max), overriding -effort for
 that band. Cheap models keep their price edge at low effort, so the band that
 picks the model can pick the effort with it.
 
+Which model runs an item:
+  neither -routes nor -model   the built-in table ` + defaultRoutes + `
+  -model only                  that model for every item; no triage cycle
+  -routes only                 your table; an item outside it uses claude's default
+  both                         your table, and -model for an item outside it
+  -routes ""                   no table: -model or claude's default for every item
+The names are aliases that claude resolves to the latest model of each family. A
+run on the built-in table says so in its first line, and -dry shows it. An item
+without a marker has no band, so it does not use the table.
+Up to 0.6.0 a run with neither flag used claude's default model for every item, so
+its cost and its results can change. In our tests the table was not the cheapest
+choice for easy work: on five easy Go items it cost $1.39, Haiku alone $0.35,
+Sonnet alone $1.48 and Opus alone $1.93, and all of them passed (E004 in
+eval/EXPERIMENTS.md). If your plan is all easy, use -model haiku.
+
 What one run does:
   1. Triage: when open items lack [dN] markers, one cheap cycle
      (-triage-model) annotates the file in place first, using a fixed d1..d5
      rubric so the markers mean the same thing every run. -no-triage skips
-     it; a failed triage never aborts — unannotated items just use -model.
+     it, and so does a run without a table, where a marker decides nothing. A
+     failed triage never aborts — unannotated items just use -model.
   2. Walk: the FIRST unchecked item runs as one claude -p cycle in the
-     checklist's directory, on the model its [dN] resolves to via -routes,
+     checklist's directory, on the model its [dN] resolves to via the table,
      else -model, else the claude CLI's default.
   3. Done = the cycle reported no error AND the -gate command exited 0. Only
      then the checkbox flips to "- [x]" in place. Then the next item.
@@ -149,8 +168,8 @@ its own item, those of earlier runs included. An item is recognised by the
 backticked id it starts with, which has to be unique, or else by its text. If the
 file cannot be written the run says so and goes on.
 
-Second opinion: router consult <problem.md> -ask <advisor> has nothing to do with
-a checklist. Write the problem and your questions in the file and run it from the
+Second opinion: router consult <problem.md> has nothing to do with a checklist. It
+asks opus, or the model named with -ask <model[:effort]>. Write the problem and your questions in the file and run it from the
 project's directory. The advisor reads the file and the project, cannot change
 either, and its answer is added to the file under "## Attempt". The same advisor
 again continues its session with the file as it is now; another one starts fresh
@@ -203,9 +222,9 @@ already provides one.
 
 Examples:
   router run plan.md -dry                          # print routing, run nothing
-  router run plan.md -routes "1-2:haiku,3-4:sonnet,5:opus" -gate "go test ./..."
+  router run plan.md -gate "go test ./..."         # built-in table
   router run plan.md -routes "1-2:haiku:low,3-4:sonnet,5:opus:high" -escalate
-  router run plan.md -model sonnet -no-triage -max 1
+  router run plan.md -model sonnet -max 1          # one model, no triage
   router run plan.md -budget-usd 5
   router run plan.md -gate "go test ./..." -consult opus,opus,sonnet
   router consult problem.md -ask opus:high
@@ -245,7 +264,7 @@ One open item per line:
 - Items run strictly top-to-bottom. Order the plan so dependencies come
   first; ` + "`(needs: ...)`" + ` annotations are NOT enforced by this executor.
 - ` + "`[dN]`" + ` right after the id is difficulty: 1 trivial .. 5 hard. It selects
-  the model via -routes ("1-2:haiku,3-4:sonnet,5:opus"). Items without a
+  the model via -routes or the built-in table. Items without a
   marker are annotated by an automatic triage pre-pass (one cheap cycle,
   -triage-model, default haiku); -no-triage skips it and they use -model.
   Mark them yourself when you can; you have the context triage has to infer.
@@ -269,6 +288,19 @@ plan and the executor disagree about what the work costs:
 to ` + "`--effort`" + ` (low/medium/high/xhigh/max), overriding the global -effort for
 that band. Lower bands run cheaper models at lower effort, which is where the
 cheap models keep their price edge.
+
+Without ` + "`-routes`" + ` and ` + "`-model`" + ` the table is ` + "`" + defaultRoutes + "`" + `. These are
+aliases for the latest model of each family. The run's first line says it, and
+` + "`-dry`" + ` shows the model of every item. ` + "`-model`" + ` alone runs every item on that model
+and skips triage, because without a table a marker decides nothing (` + "`-escalate`" + `
+then only raises ` + "`-effort`" + `, and without that flag it repeats the item as it was).
+` + "`-routes \"\"`" + ` turns the table off. An item without a
+marker uses ` + "`-model`" + `, else claude's default.
+
+The table is a starting point and not the cheapest choice for every plan. On five
+easy items it cost $1.39, Haiku alone $0.35, Sonnet alone $1.48 and Opus alone
+$1.93, all with every item accepted (E004, two runs each; the ranges of the table
+and of Sonnet overlap). For a plan of easy items pass ` + "`-model haiku`" + `.
 
 With ` + "`-escalate`" + `, a failed item is retried ONCE at the next band up and one
 effort level up, and the retry prompt states what the first attempt failed on.
@@ -302,8 +334,8 @@ on.
 
 ## Second opinion when you are stuck
 
-    router consult <problem.md> -ask <advisor>    # e.g. opus:high
-    router consult -list [dir]                    # free: what was asked, what worked
+    router consult <problem.md> [-ask <advisor>]   # e.g. sonnet:high; default opus
+    router consult -list [dir]                     # free: what was asked, what worked
 
 Use it when you have tried the same problem about three times without progress, or
 when the person asks for another model's view. Not for what you can check yourself
@@ -403,7 +435,7 @@ envelope, stops the run with exit 1.
 
 1. Write the plan (rules above), difficulty-annotate it yourself if you can.
 2. ` + "`router run plan.md -dry`" + ` — check every item routes to the model you expect.
-3. ` + "`router run plan.md -routes \"...\" -gate \"<test command>\"`" + ` — the gate is
+3. ` + "`router run plan.md -gate \"<test command>\"`" + ` — the gate is
    your independent definition of done; always set one when tests exist.
 4. Exit 1 → read stderr (FAIL <id> and why), fix, re-run: it resumes at the
    first unchecked item. Exit 0 → verify the ledger if spend matters.
@@ -422,8 +454,8 @@ inform which model sits in a band, not the band boundaries.
 func run(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("router run", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	routesSpec := fs.String("routes", "", `per-item model (and optional effort) by [dN] marker, e.g. "1-2:haiku:low,3-4:sonnet,5:opus:high"`)
-	model := fs.String("model", "", "fallback model for unrouted/unannotated items (empty = CLI default)")
+	routesSpec := fs.String("routes", "", `per-item model (and optional effort) by [dN] marker, e.g. "1-2:haiku:low,3-4:sonnet,5:opus:high" (without it and without -model: "`+defaultRoutes+`"; "" = no table)`)
+	model := fs.String("model", "", "model for every item, or with -routes the fallback for unrouted/unannotated items (empty = CLI default)")
 	effort := fs.String("effort", "", "passed to claude as --effort; fallback for bands that name no effort")
 	gate := fs.String("gate", "", "shell command run after each item from the checklist's directory; non-zero exit = item failed")
 	max := fs.Int("max", 0, "stop after N items (0 = all)")
@@ -494,6 +526,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if ledgerFile != nil {
 		defer ledgerFile.Close()
 	}
+	// A script that passes either flag empty has asked for "no table" or "claude's default", so only missing flags get the built-in table.
+	builtIn := true
+	fs.Visit(func(f *flag.Flag) { builtIn = builtIn && f.Name != "routes" && f.Name != "model" })
+	if builtIn {
+		*routesSpec = defaultRoutes
+	}
 	rt, err := router.ParseRoutes(*routesSpec)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -509,7 +547,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		file: args[1], abs: abs, dir: filepath.Dir(abs), base: filepath.Base(abs),
 		routes: rt, model: *model, effort: *effort, gate: *gate,
 		max: *max, budget: *budget, ledger: *ledger, ledgerFile: ledgerFile, ledgerSpent: ledgerSpent, dry: *dry,
-		triageModel: *triageModel, noTriage: *noTriage, escalate: *escalate, advisors: advisors, isolatedWorker: *isolatedWorker, oauthToken: oauthToken,
+		// Only the table reads a marker, -escalate's next band included, so without one a triage cycle would be paid for nothing.
+		triageModel: *triageModel, noTriage: *noTriage || len(rt) == 0, escalate: *escalate, advisors: advisors, isolatedWorker: *isolatedWorker, oauthToken: oauthToken,
 	}
 	if ledgerFile != nil || cfg.budget > 0 {
 		cfg.ledgerErr = new(error)
@@ -518,6 +557,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 		// "plan.md" -> "plan.usage.jsonl": the same name shape UsagePath gives a loopctl loop logging to plan.log, so ledgers from both executors sit side by side and the same jq recipes read either. (The alternative,
 		// "<file>.usage.jsonl", would double the extension: plan.md.usage.jsonl.)
 		cfg.ledger = strings.TrimSuffix(cfg.file, ".md") + ".usage.jsonl"
+	}
+	if builtIn {
+		fmt.Fprintf(stdout, "routes: %s (built in; -routes or -model replaces it)\n", defaultRoutes)
 	}
 	return walk(cfg, stdout, stderr)
 }

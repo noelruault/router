@@ -17,7 +17,10 @@ import (
 // maximumProblem keeps the prompt under the 128 KiB Linux allows for one argument.
 const maximumProblem = 100 << 10
 
-const consultUsage = `usage: router consult <problem.md> -ask <advisor> [-anyway]
+// defaultAdvisor is the model of the hardest band: a problem somebody is stuck on is not an easy one.
+const defaultAdvisor = "opus"
+
+const consultUsage = `usage: router consult <problem.md> [-ask <advisor>] [-anyway]
        router consult -list [dir]   (router help for the full guide)`
 
 func problemFlags(output io.Writer) (set *flag.FlagSet, ask *string, anyway *bool) {
@@ -27,7 +30,7 @@ func problemFlags(output io.Writer) (set *flag.FlagSet, ask *string, anyway *boo
 		fmt.Fprintln(set.Output(), consultUsage)
 		set.PrintDefaults()
 	}
-	ask = set.String("ask", "", `Claude model (and optional effort) that answers, e.g. "opus:high"`)
+	ask = set.String("ask", defaultAdvisor, `Claude model (and optional effort) that answers, e.g. "opus:high"`)
 	anyway = set.Bool("anyway", false, "ask although the file lacks a part an advisor needs")
 	return set, ask, anyway
 }

@@ -140,7 +140,6 @@ func TestConsultProblemRefusesBeforeSpending(t *testing.T) {
 	cases := [][]string{
 		{},
 		{"-ask", "opus"},
-		{good},
 		{good, "-ask", ""},
 		{good, "-ask", "opus,sonnet"},
 		{good, "-ask", "opus:"},

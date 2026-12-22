@@ -234,7 +234,7 @@ func TestTriageSoftFailure(t *testing.T) {
 		return envelope(0.01, 1, 10, 10, 0), nil // triage returns OK but wrote no markers
 	})
 	var out, errb bytes.Buffer
-	if code := run([]string{"run", p, "-model", "sonnet"}, &out, &errb); code != 0 {
+	if code := run([]string{"run", p, "-model", "sonnet", "-routes", "1:haiku"}, &out, &errb); code != 0 {
 		t.Fatalf("exit %d, stderr: %s", code, errb.String())
 	}
 	if calls != 2 {
@@ -498,7 +498,7 @@ func TestHelp(t *testing.T) {
 			"<band>:<model>[:<effort>]", // the routing spec's shape
 			"-escalate", "outcome",      // retry + the ledger key failures carry
 			"-consult <model[:effort]>", `"role":"advisor"`, "-max counts items",
-			".consults.md", "router consult <problem.md> -ask", "that answers", "router consult -list [dir]", "one word: worked, partly or failed",
+			".consults.md", "router consult <problem.md> [-ask <advisor>]", "that answers", "the built-in table " + defaultRoutes, "router consult -list [dir]", "one word: worked, partly or failed",
 			"-isolated-worker is NOT a sandbox", "You must supply the real boundary",
 		} {
 			if !strings.Contains(out.String(), want) {
