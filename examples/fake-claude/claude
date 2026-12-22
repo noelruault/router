@@ -3,6 +3,12 @@
 # Put this directory first on PATH to watch router walk a plan: it writes <ticket-id>.txt where a real cycle would do the work.
 set -euo pipefail
 
+# Only an advisor cycle has --tools, and an advisor writes no file.
+if [[ " $* " == *" --tools "* ]]; then
+  printf '{"type":"result","subtype":"success","is_error":false,"result":"The stand-in has no opinion. A real advisor would answer your questions here.","session_id":"stand-in","num_turns":2,"total_cost_usd":0.02,"usage":{"input_tokens":900,"output_tokens":120}}\n'
+  exit 0
+fi
+
 prompt="${*: -1}"
 id="${prompt#*\`}"
 id="${id%%\`*}"

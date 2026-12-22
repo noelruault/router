@@ -488,7 +488,7 @@ func TestHelp(t *testing.T) {
 		t.Fatal("help must not exec claude")
 		return "", nil
 	})
-	for _, args := range [][]string{{"help"}, {"-h"}, {"--help"}, {"run", "-h"}, {"run", "--help"}} {
+	for _, args := range [][]string{{"help"}, {"-h"}, {"--help"}, {"run", "-h"}, {"run", "--help"}, {"consult", "-h"}} {
 		var out, errb bytes.Buffer
 		if code := run(args, &out, &errb); code != 0 {
 			t.Errorf("run(%v) = %d, want 0", args, code)
@@ -498,6 +498,7 @@ func TestHelp(t *testing.T) {
 			"<band>:<model>[:<effort>]", // the routing spec's shape
 			"-escalate", "outcome",      // retry + the ledger key failures carry
 			"-consult <model[:effort]>", `"role":"advisor"`, "-max counts items",
+			".consults.md", "router consult <problem.md> -ask", "that answers",
 			"-isolated-worker is NOT a sandbox", "You must supply the real boundary",
 		} {
 			if !strings.Contains(out.String(), want) {
@@ -529,7 +530,8 @@ func TestAgentDoc(t *testing.T) {
 			"## Difficulty bands",           // the rubric triage and the plan author share
 			"d5 hard: concurrency",          // ... its load-bearing band
 			"retried ONCE",                  // -escalate semantics: no third try
-			"share the one retry",           // -consult does not add a third try either
+			"share the one retry",           // one -consult advisor does not add a third try either
+			"-ask <advisor>", "## Ruled out", "Write the verdict",
 			`role ("advisor"`, "advisor (on a retry",
 			"is NOT a sandbox", // -isolated-worker leaves the boundary to the caller
 		} {

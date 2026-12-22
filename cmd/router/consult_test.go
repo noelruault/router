@@ -202,25 +202,35 @@ func TestAdvisorCannotWrite(t *testing.T) {
 	}
 }
 
-func TestParseConsult(t *testing.T) {
-	for _, tc := range []struct{ spec, model, effort string }{
-		{"", "", ""},
-		{"opus", "opus", ""},
-		{"claude-opus-4-8:high", "claude-opus-4-8", "high"},
-		{" opus : max ", "opus", "max"},
+func TestParseAdvisors(t *testing.T) {
+	for _, tc := range []struct {
+		spec string
+		want []advisor
+	}{
+		{"", nil},
+		{"opus", []advisor{{"opus", ""}}},
+		{"claude-opus-4-8:high", []advisor{{"claude-opus-4-8", "high"}}},
+		{" opus : max ", []advisor{{"opus", "max"}}},
+		{"opus, opus,sonnet:high", []advisor{{"opus", ""}, {"opus", ""}, {"sonnet", "high"}}},
 	} {
-		if model, effort, err := parseConsult(tc.spec); err != nil || model != tc.model || effort != tc.effort {
-			t.Errorf("parseConsult(%q) = %q, %q, %v", tc.spec, model, effort, err)
+		if got, err := parseAdvisors("-consult", tc.spec); err != nil || !slices.Equal(got, tc.want) {
+			t.Errorf("parseAdvisors(%q) = %v, %v", tc.spec, got, err)
 		}
 	}
-	for _, spec := range []string{" ", ":high", "opus:", "opus:high:low", "-escalate"} {
-		if _, _, err := parseConsult(spec); err == nil {
-			t.Errorf("parseConsult(%q) must fail", spec)
+	for _, spec := range []string{" ", ":high", "opus:", "opus:high:low", "-escalate", "opus,", ",opus", "opus,,sonnet", "codex", "codex:", "codex::high", "codex:-x", "Codex:gpt-x", "codex:gpt-x:high:low"} {
+		if _, err := parseAdvisors("-consult", spec); err == nil {
+			t.Errorf("parseAdvisors(%q) must fail", spec)
 		}
 	}
-	var out, errb bytes.Buffer
-	if code := run([]string{"run", writePlan(t, consultPlan), "-consult", "-escalate"}, &out, &errb); code != 2 {
-		t.Errorf("a bad -consult must exit 2 before any cycle, got %d", code)
+	fakeExec(t, func(string, []string) (string, error) {
+		t.Error("nothing may be spent")
+		return "", nil
+	})
+	for _, spec := range []string{"-escalate", "opus,codex:gpt-x"} {
+		var out, errb bytes.Buffer
+		if code := run([]string{"run", writePlan(t, consultPlan), "-consult", spec}, &out, &errb); code != 2 || !strings.Contains(errb.String(), "bad -consult") {
+			t.Errorf("-consult %s must exit 2 before any cycle, got %d: %s", spec, code, errb.String())
+		}
 	}
 }
 

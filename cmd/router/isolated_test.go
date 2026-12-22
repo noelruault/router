@@ -27,9 +27,9 @@ func TestUnwritableLedgerCountsSpendAndStopsTheWalk(t *testing.T) {
 	for _, tc := range []struct {
 		name               string
 		noTriage, escalate bool
-		advisorModel       string
+		advisors           []advisor
 	}{
-		{name: "item with an advisor", noTriage: true, advisorModel: "opus"},
+		{name: "item with an advisor", noTriage: true, advisors: []advisor{{"opus", ""}}},
 		{name: "item", noTriage: true},
 		{name: "item with escalation", noTriage: true, escalate: true},
 		{name: "triage"},
@@ -55,7 +55,7 @@ func TestUnwritableLedgerCountsSpendAndStopsTheWalk(t *testing.T) {
 			defer func() { execClaude = previous }()
 
 			spent := 0.0
-			cfg := config{file: plan, abs: plan, dir: dir, base: "plan.md", noTriage: tc.noTriage, escalate: tc.escalate, advisorModel: tc.advisorModel, isolatedWorker: true, ledgerFile: readOnly, ledgerSpent: &spent, ledgerErr: new(error)}
+			cfg := config{file: plan, abs: plan, dir: dir, base: "plan.md", noTriage: tc.noTriage, escalate: tc.escalate, advisors: tc.advisors, isolatedWorker: true, ledgerFile: readOnly, ledgerSpent: &spent, ledgerErr: new(error)}
 			var stdout, stderr strings.Builder
 			if code := walk(cfg, &stdout, &stderr); code != 1 {
 				t.Fatalf("exit = %d, want 1; stderr: %s", code, stderr.String())

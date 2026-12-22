@@ -44,7 +44,15 @@ $0.01 · 3 turns · 1.5k tok (cache read 45.0k, create 0) · 0m00s · queue
 all items done
 ```
 
-`plan.md` now has every box ticked, and `plan.usage.jsonl` has one record per item. Open a new terminal before a real run, so that the stand-in is no longer on your `PATH`.
+`plan.md` now has every box ticked, and `plan.usage.jsonl` has one record per item.
+
+A [second opinion](#a-second-opinion) works with the stand-in too. This adds an answer to `problem.md`, with a line for your verdict:
+
+```sh
+router consult problem.md -ask opus
+```
+
+Open a new terminal before a real run, so that the stand-in is no longer on your `PATH`.
 
 ## A real run
 
@@ -64,15 +72,28 @@ router run plan.md -routes "1-2:haiku,3-4:sonnet,5:opus" -gate "go test ./..." -
 - An item is done when Claude reports no error and the `-gate` command exits 0. Only then is its box ticked, and a box Claude ticks for another item of your plan is opened again. If you interrupt a run, check the boxes yourself.
 - A failure stops the run with exit code 1, and running it again continues from that item. `-escalate` first retries the item once, one difficulty band higher.
 - `-consult opus` first asks that model why the item failed, then retries once with its advice on the model that failed. The advisor can read files in the directory and has no tool to change them. With `-escalate` as well, the one retry is both heavier and advised. The cost record shows which advisor's items were then finished.
+- `-consult opus,opus,sonnet` asks several times, in order, with one retry after each answer, and stops at the first retry that passes. The same name twice in a row continues that advisor's session. Another name starts fresh and is told what was advised before and how it went.
+- The advice, and whether the retry passed, is added to `plan.consults.md`. When the same item fails in a later run, the advisor gets those entries.
 - `-max 1` runs a single item, which is a good way to start.
 
-`router help` has every flag. `router agent` prints a guide you can give to a coding agent so that it writes plans router can run.
+`router help` has every flag. `router agent` prints a guide you can give to a coding agent so that it writes plans router can run, and asks for a second opinion when it is stuck.
+
+## A second opinion
+
+When you are stuck on something that is not in a checklist, write the problem and your questions in a file and ask a model to look at it. Run this in the project's directory:
+
+```sh
+router consult problem.md -ask opus:high
+```
+
+The advisor reads the file and the project, and has no tool to change either. router adds the answer to the file, under a dated heading. Try it, and write below it whether it worked. Then ask again if you need to: the same advisor continues its session, and another one starts fresh and sees the whole file, your verdicts included. [examples/problem.md](examples/problem.md) shows a file with sharp questions.
 
 ## Safety
 
 - **By default router runs Claude with `--dangerously-skip-permissions`.** Claude can then run any command and change any file your user can, without asking. Use it on work you can throw away or restore, under version control, and preferably in a container or as a separate user.
 - **The checklist is a set of instructions.** Do not run a plan you have not read.
 - **The gate is a shell command that runs code Claude has just written**, with your environment.
+- **Advice is a model's text about files another model wrote.** It goes into the retry's prompt, and the retry has full permissions.
 - **It spends real money or plan usage.** `-budget-usd` is checked before each cycle and not during one, so the last cycle can go over it. If a cycle's cost cannot be read or recorded, a run with a budget stops. A cycle has no time limit.
 
 ### `-isolated-worker` is not a sandbox
@@ -96,7 +117,7 @@ On the mixed plan the best possible routing cost 28% less than Sonnet alone. On 
 
 These items do not separate the models as cleanly as the table suggests: in later runs Haiku passed that failed item in 2 of 3 tries, so read the 28% as one observation.
 
-A retry was tested on one Go item, starting from three recorded failures of Haiku. All three kinds of retry finished it every time: Haiku again (3 of 3, $0.33 on average on top of the failed try), `-escalate` to Sonnet (4 of 4, $0.35) and `-consult` with Sonnet (4 of 4, $0.18). The cost ranges overlap, so this does not show that `-consult` is better than `-escalate`.
+A retry was tested on one Go item, starting from three recorded failures of Haiku. All three kinds of retry finished it every time: Haiku again (3 of 3, $0.33 on average on top of the failed try), `-escalate` to Sonnet (4 of 4, $0.35) and `-consult` with Sonnet (4 of 4, $0.18). The cost ranges overlap, so this does not show that `-consult` is better than `-escalate`. A list of advisors and `router consult` have not been measured at all.
 
 The runs are logged in [eval/EXPERIMENTS.md](eval/EXPERIMENTS.md), with raw records in [eval/results](eval/results). [eval/README.md](eval/README.md) explains how to repeat them, which costs money.
 
