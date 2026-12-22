@@ -8,11 +8,19 @@ This is an independent project. It is not affiliated with or endorsed by Anthrop
 
 ## Install
 
-You need Go 1.26 or newer, and Claude Code installed and logged in for real runs.
+With Homebrew:
+
+```sh
+brew install noelruault/tap/router
+```
+
+Or with Go 1.26 or newer:
 
 ```sh
 go install github.com/noelruault/router/cmd/router@latest
 ```
+
+Real runs also need Claude Code, installed and logged in.
 
 ## First run, without spending anything
 
