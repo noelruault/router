@@ -116,3 +116,34 @@ Spend: $0.39 across the two scored probes. Authentication/model-availability smo
 The raw envelopes of these two probes are not in `results/`; the parsing rule they led to is covered by `router_test.go`.
 
 Lesson: a parent envelope is not necessarily a process-tree total. Any delegation comparison must preserve provider-reported model lineage and score cache creation separately; otherwise the supposedly simpler arm wins by making child consumption invisible.
+
+## E008 · 2026-12-22 · walk · hardgo item04, gate hardgo-checked · 12 first attempts, then k=3 or 4 per arm
+
+Hypothesis: after a cheap model fails, a diagnosis from a stronger model plus one retry on the cheap model (`-consult`) ships the item as often as retrying on the stronger model (`-escalate`), for less money.
+
+Arms: Haiku takes the item in every arm, and they differ only after it fails. `cheap` stops, `cheap-retry` is Haiku once more without advice, `cheap-escalate` is Sonnet, `cheap-consult` is advice from Sonnet and then Haiku. Same stronger model in the last two, so the variable is whether it does the work or explains it.
+
+Setup, all of it new:
+
+- `hardgo`'s own gate only runs tests the cycle wrote, so it had never gone red (SCOPE.md, "Two kinds of failure"). `hardgo-checked` adds three tests for item04 that no cycle wrote. A reference implementation passes them and the acceptance test.
+- Haiku passes item04 most of the time, so paying for a fresh first attempt in every arm would mostly buy successes. `eval/first-attempt/claude` records one real first attempt and replays it, and every retry arm starts from the same recorded failures (`b1`, `s4`, `s6`).
+- Claude Code 2.1.355 with `CLAUDE_CODE_SAFE_MODE=1` and `GOFLAGS=-timeout=60s`, because one attempt sat for minutes on a deadlock in its own test. item03 was dropped: Haiku passed it 2 of 3 times, and the failure was a case the item does not state (`SplitLine("")`).
+
+Result. First attempts: 8 of 12 accepted, $0.13 to $0.52 each. Three failed the gate, all with the same fault (work goes on after the first error), and those are the recordings. The twelfth, `s8`, passed the gate and was rejected because its own timing test failed under `-race`; run by itself, the acceptance test passed 3 of 3. No failure flag can react to that one.
+
+After a failed gate, cost and time without the recorded first attempt:
+
+| arm | accepted | added cost, range | mean | time, range | mean |
+|---|---|---|---|---|---|
+| `cheap` (stop) | 0/3 | $0 | $0 | 0 | 0 |
+| `cheap-retry` | 3/3 | $0.20-0.52 | $0.33 | 212-513s | 352s |
+| `cheap-escalate` | 4/4 | $0.23-0.62 | $0.35 | 89-276s | 185s |
+| `cheap-consult` | 4/4 | $0.11-0.26 | $0.18 | 80-245s | 156s |
+
+By recording, consult against escalate: `b1` $0.26 and $0.26, `b1` again $0.24 and $0.27, `s4` $0.12 and $0.23, `s6` $0.11 and $0.62.
+
+Verdict: NULL. Acceptance, the primary metric, is the same in every arm that tried again, a plain retry included, and the cost ranges overlap. Consult was never dearer than escalate on the same failure, which is a direction and not a result at k=4 with three failures of one kind. What the run does show is that a second try is worth having: stopping shipped nothing.
+
+Spend: $6.92 under a cap of $8, from the ledgers: $3.18 for the twelve first attempts, $3.12 for the eleven retry runs with their advice, $0.59 for three Haiku runs of item03 and $0.03 for two probes of the advisor's flags.
+
+Lesson: (1) This workload cannot separate the arms, because one more try is enough for each of them; the next comparison needs an item that Haiku fails twice. (2) The retry prompt names the gate command, so 10 of the 11 retries ran the gate themselves and 7 opened the check's source (6 of 7 without advice, 1 of 4 with it). They worked against a test they could run; a gate the worker cannot run is a different question. (3) A rescue does not prove the advice right: on the first `b1` run Sonnet blamed a `break` inside a `select`, and that fix applied alone still fails the gate, because the collector also waits for all work to be handed out before it looks at errors. Haiku found the rest.

@@ -1,0 +1,1528 @@
+{
+  "ts": "2026-12-22T11:41:47Z",
+  "mode": "walk",
+  "workload": "hardgo",
+  "gate": "hardgo-checked",
+  "only": "item04",
+  "arms": [
+    "cheap",
+    "cheap-retry",
+    "cheap-escalate",
+    "cheap-consult"
+  ],
+  "note": "merged from single-run records; first_attempt names the recording under eval/first-attempt/testdata when it was replayed, and new_cost_usd leaves the replayed cycle out",
+  "results": [
+    {
+      "arm": "cheap",
+      "run": 1,
+      "flags": [],
+      "accepted": null,
+      "rejected": [
+        "item04"
+      ],
+      "first_attempt": "b1",
+      "first_attempt_replayed": false,
+      "new_cost_usd": 0.3198282,
+      "cost_usd": 0.3198282,
+      "secs": 522,
+      "note": "ran under hardgo.gate before the checks existed; the gate checks and the acceptance test were run on its files by hand and both failed. Its envelope was rebuilt from its ledger line."
+    },
+    {
+      "arm": "cheap",
+      "run": 2,
+      "flags": [
+        "-no-triage",
+        "-routes",
+        "1-5:claude-haiku-4-5,6:claude-sonnet-5"
+      ],
+      "accepted": [
+        "item04"
+      ],
+      "rejected": null,
+      "checked_off": 1,
+      "cost_usd": 0.25375400000000004,
+      "in_tok": 194,
+      "out_tok": 21378,
+      "cache_read_tok": 836380,
+      "cache_creation_tok": 31516,
+      "cycles": 1,
+      "failed_cycles": 0,
+      "escalated_cycles": 0,
+      "secs": 199,
+      "exit": 0,
+      "ledger": [
+        {
+          "ts": 1797939907,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.25375400000000004,
+          "in_tok": 194,
+          "out_tok": 21378,
+          "cache_read_tok": 836380,
+          "cache_creation_tok": 31516,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 194,
+              "out_tok": 21378,
+              "cache_read_tok": 836380,
+              "cache_creation_tok": 31516
+            }
+          },
+          "turns": 24,
+          "model_turns": 24,
+          "secs": 197,
+          "summary": "item04"
+        }
+      ],
+      "first_attempt": "s1",
+      "first_attempt_replayed": false,
+      "new_cost_usd": 0.253754
+    },
+    {
+      "arm": "cheap",
+      "run": 3,
+      "flags": [
+        "-no-triage",
+        "-routes",
+        "1-5:claude-haiku-4-5,6:claude-sonnet-5"
+      ],
+      "accepted": [
+        "item04"
+      ],
+      "rejected": null,
+      "checked_off": 1,
+      "cost_usd": 0.20241089999999995,
+      "in_tok": 138,
+      "out_tok": 18271,
+      "cache_read_tok": 546639,
+      "cache_creation_tok": 28127,
+      "cycles": 1,
+      "failed_cycles": 0,
+      "escalated_cycles": 0,
+      "secs": 291,
+      "exit": 0,
+      "ledger": [
+        {
+          "ts": 1797940795,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.20241089999999995,
+          "in_tok": 138,
+          "out_tok": 18271,
+          "cache_read_tok": 546639,
+          "cache_creation_tok": 28127,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 138,
+              "out_tok": 18271,
+              "cache_read_tok": 546639,
+              "cache_creation_tok": 28127
+            }
+          },
+          "turns": 17,
+          "model_turns": 17,
+          "secs": 288,
+          "summary": "item04"
+        }
+      ],
+      "first_attempt": "s10",
+      "first_attempt_replayed": false,
+      "new_cost_usd": 0.2024109
+    },
+    {
+      "arm": "cheap",
+      "run": 4,
+      "flags": [
+        "-no-triage",
+        "-routes",
+        "1-5:claude-haiku-4-5,6:claude-sonnet-5"
+      ],
+      "accepted": [
+        "item04"
+      ],
+      "rejected": null,
+      "checked_off": 1,
+      "cost_usd": 0.1537213,
+      "in_tok": 130,
+      "out_tok": 12873,
+      "cache_read_tok": 464683,
+      "cache_creation_tok": 21379,
+      "cycles": 1,
+      "failed_cycles": 0,
+      "escalated_cycles": 0,
+      "secs": 190,
+      "exit": 0,
+      "ledger": [
+        {
+          "ts": 1797940694,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.1537213,
+          "in_tok": 130,
+          "out_tok": 12873,
+          "cache_read_tok": 464683,
+          "cache_creation_tok": 21379,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 130,
+              "out_tok": 12873,
+              "cache_read_tok": 464683,
+              "cache_creation_tok": 21379
+            }
+          },
+          "turns": 16,
+          "model_turns": 16,
+          "secs": 186,
+          "summary": "item04"
+        }
+      ],
+      "first_attempt": "s11",
+      "first_attempt_replayed": false,
+      "new_cost_usd": 0.1537213
+    },
+    {
+      "arm": "cheap",
+      "run": 5,
+      "flags": [
+        "-no-triage",
+        "-routes",
+        "1-5:claude-haiku-4-5,6:claude-sonnet-5"
+      ],
+      "accepted": [
+        "item04"
+      ],
+      "rejected": null,
+      "checked_off": 1,
+      "cost_usd": 0.1276575,
+      "in_tok": 74,
+      "out_tok": 12852,
+      "cache_read_tok": 249895,
+      "cache_creation_tok": 19167,
+      "cycles": 1,
+      "failed_cycles": 0,
+      "escalated_cycles": 0,
+      "secs": 114,
+      "exit": 0,
+      "ledger": [
+        {
+          "ts": 1797939822,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.1276575,
+          "in_tok": 74,
+          "out_tok": 12852,
+          "cache_read_tok": 249895,
+          "cache_creation_tok": 19167,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 74,
+              "out_tok": 12852,
+              "cache_read_tok": 249895,
+              "cache_creation_tok": 19167
+            }
+          },
+          "turns": 9,
+          "model_turns": 9,
+          "secs": 111,
+          "summary": "item04"
+        }
+      ],
+      "first_attempt": "s2",
+      "first_attempt_replayed": false,
+      "new_cost_usd": 0.1276575
+    },
+    {
+      "arm": "cheap",
+      "run": 6,
+      "flags": [
+        "-no-triage",
+        "-routes",
+        "1-5:claude-haiku-4-5,6:claude-sonnet-5"
+      ],
+      "accepted": [
+        "item04"
+      ],
+      "rejected": null,
+      "checked_off": 1,
+      "cost_usd": 0.1489745,
+      "in_tok": 106,
+      "out_tok": 14298,
+      "cache_read_tok": 357045,
+      "cache_creation_tok": 20837,
+      "cycles": 1,
+      "failed_cycles": 0,
+      "escalated_cycles": 0,
+      "secs": 139,
+      "exit": 0,
+      "ledger": [
+        {
+          "ts": 1797939848,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.1489745,
+          "in_tok": 106,
+          "out_tok": 14298,
+          "cache_read_tok": 357045,
+          "cache_creation_tok": 20837,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 106,
+              "out_tok": 14298,
+              "cache_read_tok": 357045,
+              "cache_creation_tok": 20837
+            }
+          },
+          "turns": 13,
+          "model_turns": 13,
+          "secs": 137,
+          "summary": "item04"
+        }
+      ],
+      "first_attempt": "s3",
+      "first_attempt_replayed": false,
+      "new_cost_usd": 0.1489745
+    },
+    {
+      "arm": "cheap",
+      "run": 7,
+      "flags": [
+        "-no-triage",
+        "-routes",
+        "1-5:claude-haiku-4-5,6:claude-sonnet-5"
+      ],
+      "accepted": null,
+      "rejected": [
+        "item04"
+      ],
+      "reject_why": {
+        "item04": "--- FAIL: TestAcceptanceFetchErrorStopsWork (0.00s)\n    zz_acceptance_test.go:119: fn called 500 times of 500: remaining work must stop promptly after an error\nFAIL\nFAIL\tevalhard/item04\t0.535s\nFAIL"
+      },
+      "checked_off": 1,
+      "cost_usd": 0.5217197,
+      "in_tok": 378,
+      "out_tok": 37005,
+      "cache_read_tok": 2241007,
+      "cache_creation_tok": 56108,
+      "cycles": 1,
+      "failed_cycles": 1,
+      "escalated_cycles": 0,
+      "secs": 603,
+      "exit": 1,
+      "ledger": [
+        {
+          "ts": 1797940676,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.5217197,
+          "in_tok": 378,
+          "out_tok": 37005,
+          "cache_read_tok": 2241007,
+          "cache_creation_tok": 56108,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 378,
+              "out_tok": 37005,
+              "cache_read_tok": 2241007,
+              "cache_creation_tok": 56108
+            }
+          },
+          "turns": 47,
+          "model_turns": 47,
+          "secs": 602,
+          "summary": "item04",
+          "outcome": "fail"
+        }
+      ],
+      "first_attempt": "s4",
+      "first_attempt_replayed": false,
+      "new_cost_usd": 0.5217197
+    },
+    {
+      "arm": "cheap",
+      "run": 8,
+      "flags": [
+        "-no-triage",
+        "-routes",
+        "1-5:claude-haiku-4-5,6:claude-sonnet-5"
+      ],
+      "accepted": [
+        "item04"
+      ],
+      "rejected": null,
+      "checked_off": 1,
+      "cost_usd": 0.42386140000000005,
+      "in_tok": 266,
+      "out_tok": 34908,
+      "cache_read_tok": 1533594,
+      "cache_creation_tok": 47848,
+      "cycles": 1,
+      "failed_cycles": 0,
+      "escalated_cycles": 0,
+      "secs": 338,
+      "exit": 0,
+      "ledger": [
+        {
+          "ts": 1797940410,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.42386140000000005,
+          "in_tok": 266,
+          "out_tok": 34908,
+          "cache_read_tok": 1533594,
+          "cache_creation_tok": 47848,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 266,
+              "out_tok": 34908,
+              "cache_read_tok": 1533594,
+              "cache_creation_tok": 47848
+            }
+          },
+          "turns": 33,
+          "model_turns": 33,
+          "secs": 335,
+          "summary": "item04"
+        }
+      ],
+      "first_attempt": "s5",
+      "first_attempt_replayed": false,
+      "new_cost_usd": 0.4238614
+    },
+    {
+      "arm": "cheap",
+      "run": 9,
+      "flags": [
+        "-no-triage",
+        "-routes",
+        "1-5:claude-haiku-4-5,6:claude-sonnet-5"
+      ],
+      "accepted": null,
+      "rejected": [
+        "item04"
+      ],
+      "reject_why": {
+        "item04": "--- FAIL: TestAcceptanceFetchErrorStopsWork (0.00s)\n    zz_acceptance_test.go:119: fn called 500 times of 500: remaining work must stop promptly after an error\nFAIL\nFAIL\tevalhard/item04\t0.543s\nFAIL"
+      },
+      "checked_off": 1,
+      "cost_usd": 0.15303270000000002,
+      "in_tok": 98,
+      "out_tok": 15223,
+      "cache_read_tok": 350957,
+      "cache_creation_tok": 20862,
+      "cycles": 1,
+      "failed_cycles": 1,
+      "escalated_cycles": 0,
+      "secs": 136,
+      "exit": 1,
+      "ledger": [
+        {
+          "ts": 1797940209,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.15303270000000002,
+          "in_tok": 98,
+          "out_tok": 15223,
+          "cache_read_tok": 350957,
+          "cache_creation_tok": 20862,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 98,
+              "out_tok": 15223,
+              "cache_read_tok": 350957,
+              "cache_creation_tok": 20862
+            }
+          },
+          "turns": 12,
+          "model_turns": 12,
+          "secs": 134,
+          "summary": "item04",
+          "outcome": "fail"
+        }
+      ],
+      "first_attempt": "s6",
+      "first_attempt_replayed": false,
+      "new_cost_usd": 0.1530327
+    },
+    {
+      "arm": "cheap",
+      "run": 10,
+      "flags": [
+        "-no-triage",
+        "-routes",
+        "1-5:claude-haiku-4-5,6:claude-sonnet-5"
+      ],
+      "accepted": [
+        "item04"
+      ],
+      "rejected": null,
+      "checked_off": 1,
+      "cost_usd": 0.1997156,
+      "in_tok": 162,
+      "out_tok": 16943,
+      "cache_read_tok": 630186,
+      "cache_creation_tok": 25910,
+      "cycles": 1,
+      "failed_cycles": 0,
+      "escalated_cycles": 0,
+      "secs": 156,
+      "exit": 0,
+      "ledger": [
+        {
+          "ts": 1797940229,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.1997156,
+          "in_tok": 162,
+          "out_tok": 16943,
+          "cache_read_tok": 630186,
+          "cache_creation_tok": 25910,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 162,
+              "out_tok": 16943,
+              "cache_read_tok": 630186,
+              "cache_creation_tok": 25910
+            }
+          },
+          "turns": 20,
+          "model_turns": 20,
+          "secs": 153,
+          "summary": "item04"
+        }
+      ],
+      "first_attempt": "s7",
+      "first_attempt_replayed": false,
+      "new_cost_usd": 0.1997156
+    },
+    {
+      "arm": "cheap",
+      "run": 11,
+      "flags": [
+        "-no-triage",
+        "-routes",
+        "1-5:claude-haiku-4-5,6:claude-sonnet-5"
+      ],
+      "accepted": null,
+      "rejected": [
+        "item04"
+      ],
+      "reject_why": {
+        "item04": "--- FAIL: TestFetchContextDeadline (0.02s)\n    fetch_test.go:361: expected fewer than 8 calls, got 8\nFAIL\nFAIL\tevalhard/item04\t0.778s\nFAIL"
+      },
+      "checked_off": 1,
+      "cost_usd": 0.5105678999999999,
+      "in_tok": 266,
+      "out_tok": 42826,
+      "cache_read_tok": 1734179,
+      "cache_creation_tok": 61377,
+      "cycles": 1,
+      "failed_cycles": 0,
+      "escalated_cycles": 0,
+      "secs": 458,
+      "exit": 0,
+      "ledger": [
+        {
+          "ts": 1797940962,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.5105678999999999,
+          "in_tok": 266,
+          "out_tok": 42826,
+          "cache_read_tok": 1734179,
+          "cache_creation_tok": 61377,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 266,
+              "out_tok": 42826,
+              "cache_read_tok": 1734179,
+              "cache_creation_tok": 61377
+            }
+          },
+          "turns": 33,
+          "model_turns": 33,
+          "secs": 455,
+          "summary": "item04"
+        }
+      ],
+      "first_attempt": "s8",
+      "first_attempt_replayed": false,
+      "new_cost_usd": 0.5105679
+    },
+    {
+      "arm": "cheap",
+      "run": 12,
+      "flags": [
+        "-no-triage",
+        "-routes",
+        "1-5:claude-haiku-4-5,6:claude-sonnet-5"
+      ],
+      "accepted": [
+        "item04"
+      ],
+      "rejected": null,
+      "checked_off": 1,
+      "cost_usd": 0.15972309999999998,
+      "in_tok": 138,
+      "out_tok": 13021,
+      "cache_read_tok": 497241,
+      "cache_creation_tok": 22378,
+      "cycles": 1,
+      "failed_cycles": 0,
+      "escalated_cycles": 0,
+      "secs": 241,
+      "exit": 0,
+      "ledger": [
+        {
+          "ts": 1797940745,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.15972309999999998,
+          "in_tok": 138,
+          "out_tok": 13021,
+          "cache_read_tok": 497241,
+          "cache_creation_tok": 22378,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 138,
+              "out_tok": 13021,
+              "cache_read_tok": 497241,
+              "cache_creation_tok": 22378
+            }
+          },
+          "turns": 17,
+          "model_turns": 17,
+          "secs": 239,
+          "summary": "item04"
+        }
+      ],
+      "first_attempt": "s9",
+      "first_attempt_replayed": false,
+      "new_cost_usd": 0.1597231
+    },
+    {
+      "arm": "cheap-retry",
+      "run": 1,
+      "flags": [
+        "-no-triage",
+        "-escalate",
+        "-routes",
+        "1-5:claude-haiku-4-5"
+      ],
+      "accepted": [
+        "item04"
+      ],
+      "rejected": null,
+      "checked_off": 1,
+      "cost_usd": 0.8353500000000003,
+      "in_tok": 542,
+      "out_tok": 67288,
+      "cache_read_tok": 3028600,
+      "cache_creation_tok": 97754,
+      "cycles": 2,
+      "failed_cycles": 1,
+      "escalated_cycles": 1,
+      "secs": 513,
+      "exit": 0,
+      "ledger": [
+        {
+          "ts": 1797939881,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.3198282,
+          "in_tok": 220,
+          "out_tok": 27922,
+          "cache_read_tok": 989562,
+          "cache_creation_tok": 40521,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 220,
+              "out_tok": 27922,
+              "cache_read_tok": 989562,
+              "cache_creation_tok": 40521
+            }
+          },
+          "turns": 1,
+          "model_turns": 1,
+          "secs": 0,
+          "summary": "item04",
+          "outcome": "escalated"
+        },
+        {
+          "ts": 1797940392,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.5155218000000003,
+          "in_tok": 322,
+          "out_tok": 39366,
+          "cache_read_tok": 2039038,
+          "cache_creation_tok": 57233,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 322,
+              "out_tok": 39366,
+              "cache_read_tok": 2039038,
+              "cache_creation_tok": 57233
+            }
+          },
+          "turns": 40,
+          "model_turns": 40,
+          "secs": 508,
+          "summary": "item04"
+        }
+      ],
+      "first_attempt": "b1",
+      "first_attempt_replayed": true,
+      "new_cost_usd": 0.5155218
+    },
+    {
+      "arm": "cheap-retry",
+      "run": 2,
+      "flags": [
+        "-no-triage",
+        "-escalate",
+        "-routes",
+        "1-5:claude-haiku-4-5"
+      ],
+      "accepted": [
+        "item04"
+      ],
+      "rejected": null,
+      "checked_off": 1,
+      "cost_usd": 0.8021515,
+      "in_tok": 532,
+      "out_tok": 63771,
+      "cache_read_tok": 2902365,
+      "cache_creation_tok": 96264,
+      "cycles": 2,
+      "failed_cycles": 1,
+      "escalated_cycles": 1,
+      "secs": 332,
+      "exit": 0,
+      "ledger": [
+        {
+          "ts": 1797940730,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.5217197,
+          "in_tok": 378,
+          "out_tok": 37005,
+          "cache_read_tok": 2241007,
+          "cache_creation_tok": 56108,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 378,
+              "out_tok": 37005,
+              "cache_read_tok": 2241007,
+              "cache_creation_tok": 56108
+            }
+          },
+          "turns": 47,
+          "model_turns": 47,
+          "secs": 0,
+          "summary": "item04",
+          "outcome": "escalated"
+        },
+        {
+          "ts": 1797941061,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.2804318,
+          "in_tok": 154,
+          "out_tok": 26766,
+          "cache_read_tok": 661358,
+          "cache_creation_tok": 40156,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 154,
+              "out_tok": 26766,
+              "cache_read_tok": 661358,
+              "cache_creation_tok": 40156
+            }
+          },
+          "turns": 19,
+          "model_turns": 19,
+          "secs": 328,
+          "summary": "item04"
+        }
+      ],
+      "first_attempt": "s4",
+      "first_attempt_replayed": true,
+      "new_cost_usd": 0.2804318
+    },
+    {
+      "arm": "cheap-retry",
+      "run": 3,
+      "flags": [
+        "-no-triage",
+        "-escalate",
+        "-routes",
+        "1-5:claude-haiku-4-5"
+      ],
+      "accepted": [
+        "item04"
+      ],
+      "rejected": null,
+      "checked_off": 1,
+      "cost_usd": 0.35640000000000005,
+      "in_tok": 236,
+      "out_tok": 33082,
+      "cache_read_tok": 884900,
+      "cache_creation_tok": 51132,
+      "cycles": 2,
+      "failed_cycles": 1,
+      "escalated_cycles": 1,
+      "secs": 212,
+      "exit": 0,
+      "ledger": [
+        {
+          "ts": 1797940360,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.15303270000000002,
+          "in_tok": 98,
+          "out_tok": 15223,
+          "cache_read_tok": 350957,
+          "cache_creation_tok": 20862,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 98,
+              "out_tok": 15223,
+              "cache_read_tok": 350957,
+              "cache_creation_tok": 20862
+            }
+          },
+          "turns": 12,
+          "model_turns": 12,
+          "secs": 0,
+          "summary": "item04",
+          "outcome": "escalated"
+        },
+        {
+          "ts": 1797940570,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.2033673,
+          "in_tok": 138,
+          "out_tok": 17859,
+          "cache_read_tok": 533943,
+          "cache_creation_tok": 30270,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 138,
+              "out_tok": 17859,
+              "cache_read_tok": 533943,
+              "cache_creation_tok": 30270
+            }
+          },
+          "turns": 18,
+          "model_turns": 18,
+          "secs": 208,
+          "summary": "item04"
+        }
+      ],
+      "first_attempt": "s6",
+      "first_attempt_replayed": true,
+      "new_cost_usd": 0.2033673
+    },
+    {
+      "arm": "cheap-escalate",
+      "run": 1,
+      "flags": [
+        "-no-triage",
+        "-escalate",
+        "-routes",
+        "1-5:claude-haiku-4-5,6:claude-sonnet-5"
+      ],
+      "accepted": [
+        "item04"
+      ],
+      "rejected": null,
+      "checked_off": 1,
+      "cost_usd": 0.5835616,
+      "in_tok": 236,
+      "out_tok": 38924,
+      "cache_read_tok": 1259429,
+      "cache_creation_tok": 65448,
+      "cycles": 2,
+      "failed_cycles": 1,
+      "escalated_cycles": 1,
+      "secs": 127,
+      "exit": 0,
+      "ledger": [
+        {
+          "ts": 1797939881,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.3198282,
+          "in_tok": 220,
+          "out_tok": 27922,
+          "cache_read_tok": 989562,
+          "cache_creation_tok": 40521,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 220,
+              "out_tok": 27922,
+              "cache_read_tok": 989562,
+              "cache_creation_tok": 40521
+            }
+          },
+          "turns": 1,
+          "model_turns": 1,
+          "secs": 0,
+          "summary": "item04",
+          "outcome": "escalated"
+        },
+        {
+          "ts": 1797940005,
+          "cycle": 1,
+          "model": "claude-sonnet-5",
+          "cost_usd": 0.2637334,
+          "in_tok": 16,
+          "out_tok": 11002,
+          "cache_read_tok": 269867,
+          "cache_creation_tok": 24927,
+          "model_usage": {
+            "claude-sonnet-5": {
+              "in_tok": 16,
+              "out_tok": 11002,
+              "cache_read_tok": 269867,
+              "cache_creation_tok": 24927
+            }
+          },
+          "turns": 8,
+          "model_turns": 8,
+          "secs": 122,
+          "summary": "item04"
+        }
+      ],
+      "first_attempt": "b1",
+      "first_attempt_replayed": true,
+      "new_cost_usd": 0.2637334
+    },
+    {
+      "arm": "cheap-escalate",
+      "run": 2,
+      "flags": [
+        "-no-triage",
+        "-escalate",
+        "-routes",
+        "1-5:claude-haiku-4-5,6:claude-sonnet-5"
+      ],
+      "accepted": [
+        "item04"
+      ],
+      "rejected": null,
+      "checked_off": 1,
+      "cost_usd": 0.5886236,
+      "in_tok": 242,
+      "out_tok": 36795,
+      "cache_read_tok": 1396889,
+      "cache_creation_tok": 65160,
+      "cycles": 2,
+      "failed_cycles": 1,
+      "escalated_cycles": 1,
+      "secs": 276,
+      "exit": 0,
+      "ledger": [
+        {
+          "ts": 1797940975,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.3198282,
+          "in_tok": 220,
+          "out_tok": 27922,
+          "cache_read_tok": 989562,
+          "cache_creation_tok": 40521,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 220,
+              "out_tok": 27922,
+              "cache_read_tok": 989562,
+              "cache_creation_tok": 40521
+            }
+          },
+          "turns": 1,
+          "model_turns": 1,
+          "secs": 0,
+          "summary": "item04",
+          "outcome": "escalated"
+        },
+        {
+          "ts": 1797941248,
+          "cycle": 1,
+          "model": "claude-sonnet-5",
+          "cost_usd": 0.2687954,
+          "in_tok": 22,
+          "out_tok": 8873,
+          "cache_read_tok": 407327,
+          "cache_creation_tok": 24639,
+          "model_usage": {
+            "claude-sonnet-5": {
+              "in_tok": 22,
+              "out_tok": 8873,
+              "cache_read_tok": 407327,
+              "cache_creation_tok": 24639
+            }
+          },
+          "turns": 1,
+          "model_turns": 1,
+          "secs": 270,
+          "summary": "item04"
+        }
+      ],
+      "first_attempt": "b1",
+      "first_attempt_replayed": true,
+      "new_cost_usd": 0.2687954
+    },
+    {
+      "arm": "cheap-escalate",
+      "run": 3,
+      "flags": [
+        "-no-triage",
+        "-escalate",
+        "-routes",
+        "1-5:claude-haiku-4-5,6:claude-sonnet-5"
+      ],
+      "accepted": [
+        "item04"
+      ],
+      "rejected": null,
+      "checked_off": 1,
+      "cost_usd": 0.7553145,
+      "in_tok": 400,
+      "out_tok": 44103,
+      "cache_read_tok": 2626921,
+      "cache_creation_tok": 77455,
+      "cycles": 2,
+      "failed_cycles": 1,
+      "escalated_cycles": 1,
+      "secs": 89,
+      "exit": 0,
+      "ledger": [
+        {
+          "ts": 1797940730,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.5217197,
+          "in_tok": 378,
+          "out_tok": 37005,
+          "cache_read_tok": 2241007,
+          "cache_creation_tok": 56108,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 378,
+              "out_tok": 37005,
+              "cache_read_tok": 2241007,
+              "cache_creation_tok": 56108
+            }
+          },
+          "turns": 47,
+          "model_turns": 47,
+          "secs": 0,
+          "summary": "item04",
+          "outcome": "escalated"
+        },
+        {
+          "ts": 1797940817,
+          "cycle": 1,
+          "model": "claude-sonnet-5",
+          "cost_usd": 0.2335948,
+          "in_tok": 22,
+          "out_tok": 7098,
+          "cache_read_tok": 385914,
+          "cache_creation_tok": 21347,
+          "model_usage": {
+            "claude-sonnet-5": {
+              "in_tok": 22,
+              "out_tok": 7098,
+              "cache_read_tok": 385914,
+              "cache_creation_tok": 21347
+            }
+          },
+          "turns": 11,
+          "model_turns": 11,
+          "secs": 85,
+          "summary": "item04"
+        }
+      ],
+      "first_attempt": "s4",
+      "first_attempt_replayed": true,
+      "new_cost_usd": 0.2335948
+    },
+    {
+      "arm": "cheap-escalate",
+      "run": 4,
+      "flags": [
+        "-no-triage",
+        "-escalate",
+        "-routes",
+        "1-5:claude-haiku-4-5,6:claude-sonnet-5"
+      ],
+      "accepted": [
+        "item04"
+      ],
+      "rejected": null,
+      "checked_off": 1,
+      "cost_usd": 0.7767581,
+      "in_tok": 146,
+      "out_tok": 37842,
+      "cache_read_tok": 1519754,
+      "cache_creation_tok": 61782,
+      "cycles": 2,
+      "failed_cycles": 1,
+      "escalated_cycles": 1,
+      "secs": 249,
+      "exit": 0,
+      "ledger": [
+        {
+          "ts": 1797940360,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.15303270000000002,
+          "in_tok": 98,
+          "out_tok": 15223,
+          "cache_read_tok": 350957,
+          "cache_creation_tok": 20862,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 98,
+              "out_tok": 15223,
+              "cache_read_tok": 350957,
+              "cache_creation_tok": 20862
+            }
+          },
+          "turns": 12,
+          "model_turns": 12,
+          "secs": 0,
+          "summary": "item04",
+          "outcome": "escalated"
+        },
+        {
+          "ts": 1797940607,
+          "cycle": 1,
+          "model": "claude-sonnet-5",
+          "cost_usd": 0.6237254,
+          "in_tok": 48,
+          "out_tok": 22619,
+          "cache_read_tok": 1168797,
+          "cache_creation_tok": 40920,
+          "model_usage": {
+            "claude-sonnet-5": {
+              "in_tok": 48,
+              "out_tok": 22619,
+              "cache_read_tok": 1168797,
+              "cache_creation_tok": 40920
+            }
+          },
+          "turns": 24,
+          "model_turns": 24,
+          "secs": 245,
+          "summary": "item04"
+        }
+      ],
+      "first_attempt": "s6",
+      "first_attempt_replayed": true,
+      "new_cost_usd": 0.6237254
+    },
+    {
+      "arm": "cheap-consult",
+      "run": 1,
+      "flags": [
+        "-no-triage",
+        "-consult",
+        "claude-sonnet-5",
+        "-routes",
+        "1-5:claude-haiku-4-5,6:claude-sonnet-5"
+      ],
+      "accepted": [
+        "item04"
+      ],
+      "rejected": null,
+      "checked_off": 1,
+      "cost_usd": 0.5757586,
+      "in_tok": 384,
+      "out_tok": 43879,
+      "cache_read_tok": 1526476,
+      "cache_creation_tok": 71550,
+      "cycles": 3,
+      "failed_cycles": 1,
+      "escalated_cycles": 0,
+      "secs": 191,
+      "exit": 0,
+      "ledger": [
+        {
+          "ts": 1797939881,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.3198282,
+          "in_tok": 220,
+          "out_tok": 27922,
+          "cache_read_tok": 989562,
+          "cache_creation_tok": 40521,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 220,
+              "out_tok": 27922,
+              "cache_read_tok": 989562,
+              "cache_creation_tok": 40521
+            }
+          },
+          "turns": 1,
+          "model_turns": 1,
+          "secs": 0,
+          "summary": "item04",
+          "outcome": "fail"
+        },
+        {
+          "ts": 1797939953,
+          "cycle": 1,
+          "model": "claude-sonnet-5",
+          "cost_usd": 0.12046399999999999,
+          "in_tok": 10,
+          "out_tok": 6386,
+          "cache_read_tok": 42780,
+          "cache_creation_tok": 12007,
+          "model_usage": {
+            "claude-sonnet-5": {
+              "in_tok": 10,
+              "out_tok": 6386,
+              "cache_read_tok": 42780,
+              "cache_creation_tok": 12007
+            }
+          },
+          "turns": 5,
+          "model_turns": 5,
+          "secs": 72,
+          "summary": "item04",
+          "role": "advisor"
+        },
+        {
+          "ts": 1797940069,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.13546640000000001,
+          "in_tok": 154,
+          "out_tok": 9571,
+          "cache_read_tok": 494134,
+          "cache_creation_tok": 19022,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 154,
+              "out_tok": 9571,
+              "cache_read_tok": 494134,
+              "cache_creation_tok": 19022
+            }
+          },
+          "turns": 19,
+          "model_turns": 19,
+          "secs": 113,
+          "summary": "item04",
+          "advisor": "claude-sonnet-5"
+        }
+      ],
+      "first_attempt": "b1",
+      "first_attempt_replayed": true,
+      "new_cost_usd": 0.2559304
+    },
+    {
+      "arm": "cheap-consult",
+      "run": 2,
+      "flags": [
+        "-no-triage",
+        "-consult",
+        "claude-sonnet-5",
+        "-routes",
+        "1-5:claude-haiku-4-5,6:claude-sonnet-5"
+      ],
+      "accepted": [
+        "item04"
+      ],
+      "rejected": null,
+      "checked_off": 1,
+      "cost_usd": 0.558953,
+      "in_tok": 364,
+      "out_tok": 47767,
+      "cache_read_tok": 1542536,
+      "cache_creation_tok": 73116,
+      "cycles": 3,
+      "failed_cycles": 1,
+      "escalated_cycles": 0,
+      "secs": 245,
+      "exit": 0,
+      "ledger": [
+        {
+          "ts": 1797940975,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.3198282,
+          "in_tok": 220,
+          "out_tok": 27922,
+          "cache_read_tok": 989562,
+          "cache_creation_tok": 40521,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 220,
+              "out_tok": 27922,
+              "cache_read_tok": 989562,
+              "cache_creation_tok": 40521
+            }
+          },
+          "turns": 1,
+          "model_turns": 1,
+          "secs": 0,
+          "summary": "item04",
+          "outcome": "fail"
+        },
+        {
+          "ts": 1797941003,
+          "cycle": 1,
+          "model": "claude-sonnet-5",
+          "cost_usd": 0.0385368,
+          "in_tok": 6,
+          "out_tok": 2271,
+          "cache_read_tok": 26694,
+          "cache_creation_tok": 2619,
+          "model_usage": {
+            "claude-sonnet-5": {
+              "in_tok": 6,
+              "out_tok": 2271,
+              "cache_read_tok": 26694,
+              "cache_creation_tok": 2619
+            }
+          },
+          "turns": 3,
+          "model_turns": 3,
+          "secs": 27,
+          "summary": "item04",
+          "role": "advisor"
+        },
+        {
+          "ts": 1797941218,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.200588,
+          "in_tok": 138,
+          "out_tok": 17574,
+          "cache_read_tok": 526280,
+          "cache_creation_tok": 29976,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 138,
+              "out_tok": 17574,
+              "cache_read_tok": 526280,
+              "cache_creation_tok": 29976
+            }
+          },
+          "turns": 17,
+          "model_turns": 17,
+          "secs": 211,
+          "summary": "item04",
+          "advisor": "claude-sonnet-5"
+        }
+      ],
+      "first_attempt": "b1",
+      "first_attempt_replayed": true,
+      "new_cost_usd": 0.2391248
+    },
+    {
+      "arm": "cheap-consult",
+      "run": 3,
+      "flags": [
+        "-no-triage",
+        "-consult",
+        "claude-sonnet-5",
+        "-routes",
+        "1-5:claude-haiku-4-5,6:claude-sonnet-5"
+      ],
+      "accepted": [
+        "item04"
+      ],
+      "rejected": null,
+      "checked_off": 1,
+      "cost_usd": 0.6449005999999999,
+      "in_tok": 438,
+      "out_tok": 43879,
+      "cache_read_tok": 2431097,
+      "cache_creation_tok": 71120,
+      "cycles": 3,
+      "failed_cycles": 1,
+      "escalated_cycles": 0,
+      "secs": 80,
+      "exit": 0,
+      "ledger": [
+        {
+          "ts": 1797940730,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.5217197,
+          "in_tok": 378,
+          "out_tok": 37005,
+          "cache_read_tok": 2241007,
+          "cache_creation_tok": 56108,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 378,
+              "out_tok": 37005,
+              "cache_read_tok": 2241007,
+              "cache_creation_tok": 56108
+            }
+          },
+          "turns": 47,
+          "model_turns": 47,
+          "secs": 0,
+          "summary": "item04",
+          "outcome": "fail"
+        },
+        {
+          "ts": 1797940777,
+          "cycle": 1,
+          "model": "claude-sonnet-5",
+          "cost_usd": 0.0794358,
+          "in_tok": 10,
+          "out_tok": 4246,
+          "cache_read_tok": 55759,
+          "cache_creation_tok": 6451,
+          "model_usage": {
+            "claude-sonnet-5": {
+              "in_tok": 10,
+              "out_tok": 4246,
+              "cache_read_tok": 55759,
+              "cache_creation_tok": 6451
+            }
+          },
+          "turns": 5,
+          "model_turns": 5,
+          "secs": 47,
+          "summary": "item04",
+          "role": "advisor"
+        },
+        {
+          "ts": 1797940808,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.0437451,
+          "in_tok": 50,
+          "out_tok": 2628,
+          "cache_read_tok": 134331,
+          "cache_creation_tok": 8561,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 50,
+              "out_tok": 2628,
+              "cache_read_tok": 134331,
+              "cache_creation_tok": 8561
+            }
+          },
+          "turns": 6,
+          "model_turns": 6,
+          "secs": 29,
+          "summary": "item04",
+          "advisor": "claude-sonnet-5"
+        }
+      ],
+      "first_attempt": "s4",
+      "first_attempt_replayed": true,
+      "new_cost_usd": 0.1231809
+    },
+    {
+      "arm": "cheap-consult",
+      "run": 4,
+      "flags": [
+        "-no-triage",
+        "-consult",
+        "claude-sonnet-5",
+        "-routes",
+        "1-5:claude-haiku-4-5,6:claude-sonnet-5"
+      ],
+      "accepted": [
+        "item04"
+      ],
+      "rejected": null,
+      "checked_off": 1,
+      "cost_usd": 0.26623680000000005,
+      "in_tok": 178,
+      "out_tok": 21421,
+      "cache_read_tok": 596342,
+      "cache_creation_tok": 38586,
+      "cycles": 3,
+      "failed_cycles": 1,
+      "escalated_cycles": 0,
+      "secs": 106,
+      "exit": 0,
+      "ledger": [
+        {
+          "ts": 1797940360,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.15303270000000002,
+          "in_tok": 98,
+          "out_tok": 15223,
+          "cache_read_tok": 350957,
+          "cache_creation_tok": 20862,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 98,
+              "out_tok": 15223,
+              "cache_read_tok": 350957,
+              "cache_creation_tok": 20862
+            }
+          },
+          "turns": 12,
+          "model_turns": 12,
+          "secs": 0,
+          "summary": "item04",
+          "outcome": "fail"
+        },
+        {
+          "ts": 1797940383,
+          "cycle": 1,
+          "model": "claude-sonnet-5",
+          "cost_usd": 0.0442952,
+          "in_tok": 6,
+          "out_tok": 2177,
+          "cache_read_tok": 28486,
+          "cache_creation_tok": 4204,
+          "model_usage": {
+            "claude-sonnet-5": {
+              "in_tok": 6,
+              "out_tok": 2177,
+              "cache_read_tok": 28486,
+              "cache_creation_tok": 4204
+            }
+          },
+          "turns": 3,
+          "model_turns": 3,
+          "secs": 23,
+          "summary": "item04",
+          "role": "advisor"
+        },
+        {
+          "ts": 1797940463,
+          "cycle": 1,
+          "model": "claude-haiku-4-5",
+          "cost_usd": 0.0689089,
+          "in_tok": 74,
+          "out_tok": 4021,
+          "cache_read_tok": 216899,
+          "cache_creation_tok": 13520,
+          "model_usage": {
+            "claude-haiku-4-5": {
+              "in_tok": 74,
+              "out_tok": 4021,
+              "cache_read_tok": 216899,
+              "cache_creation_tok": 13520
+            }
+          },
+          "turns": 9,
+          "model_turns": 9,
+          "secs": 77,
+          "summary": "item04",
+          "advisor": "claude-sonnet-5"
+        }
+      ],
+      "first_attempt": "s6",
+      "first_attempt_replayed": true,
+      "new_cost_usd": 0.1132041
+    }
+  ]
+}

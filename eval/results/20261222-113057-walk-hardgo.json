@@ -1,0 +1,88 @@
+{
+  "arms": [
+    "flat-haiku"
+  ],
+  "k": 3,
+  "mode": "walk",
+  "model": "claude-haiku-4-5",
+  "results": [
+    {
+      "arm": "flat-haiku",
+      "run": 1,
+      "flags": [
+        "-no-triage",
+        "-model",
+        "claude-haiku-4-5"
+      ],
+      "accepted": [
+        "item03"
+      ],
+      "rejected": null,
+      "checked_off": 1,
+      "cost_usd": 0.1108606,
+      "in_tok": 90,
+      "out_tok": 8816,
+      "cache_read_tok": 291366,
+      "cache_creation_tok": 18777,
+      "cycles": 1,
+      "failed_cycles": 0,
+      "escalated_cycles": 0,
+      "secs": 82,
+      "exit": 0
+    },
+    {
+      "arm": "flat-haiku",
+      "run": 2,
+      "flags": [
+        "-no-triage",
+        "-model",
+        "claude-haiku-4-5"
+      ],
+      "accepted": [
+        "item03"
+      ],
+      "rejected": null,
+      "checked_off": 1,
+      "cost_usd": 0.2486026,
+      "in_tok": 194,
+      "out_tok": 18551,
+      "cache_read_tok": 873276,
+      "cache_creation_tok": 34163,
+      "cycles": 1,
+      "failed_cycles": 0,
+      "escalated_cycles": 0,
+      "secs": 173,
+      "exit": 0
+    },
+    {
+      "arm": "flat-haiku",
+      "run": 3,
+      "flags": [
+        "-no-triage",
+        "-model",
+        "claude-haiku-4-5"
+      ],
+      "accepted": null,
+      "rejected": [
+        "item03"
+      ],
+      "reject_why": {
+        "item03": "--- FAIL: TestAcceptanceSplitLine (0.00s)\n    zz_acceptance_test.go:35: SplitLine(\"\") = []string(nil), want []string{\"\"}\nFAIL\nFAIL\tevalhard/item03\t0.208s\nFAIL"
+      },
+      "checked_off": 1,
+      "cost_usd": 0.2355003,
+      "in_tok": 154,
+      "out_tok": 21857,
+      "cache_read_tok": 668193,
+      "cache_creation_tok": 29621,
+      "cycles": 1,
+      "failed_cycles": 0,
+      "escalated_cycles": 0,
+      "secs": 195,
+      "exit": 0
+    }
+  ],
+  "routes": "1-2:haiku,3-4:sonnet,5:opus",
+  "ts": "2026-12-22T11:30:57Z",
+  "workload": "hardgo"
+}

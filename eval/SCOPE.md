@@ -100,6 +100,7 @@ Ids are stable identifiers, not a sequence: they are what `built.md` and any led
 Not scoped yet. An agent may append here with a one-line hypothesis and the bar that would promote it into the backlog; it may not promote its own candidate.
 
 - **Does a better classifier pay for itself?** Compare `-triage-model claude-haiku-4-5` against `claude-sonnet-5` on route agreement. Bar for promotion: a triage workload whose labels are independent (w03), since a classifier comparison inherits every labelling bias.
+- **An item the cheap model fails twice.** `hardgo-checked` (E008) gives w06 the gate it was blocked on, but one more try rescued item04 in every arm, so retry-heavier, advice and a plain retry tie. Bar: a workload where a plain retry fails at least half the time, checked before the other arms are paid for.
 - **Decompose on red.** Split a failed item into smaller ones with a cheap diagnostic cycle instead of retrying it heavier, as loopctl does. Bar: w06 shows retry-heavier losing to it.
 - **Non-Go workload.** Everything measured so far is Go. Routing on prose, config or frontend tickets is entirely unvalidated. Bar: a gate that can judge non-Go output objectively, which is the hard part.
 - **Cache leverage as a cost lever.** The ledger already records `cache_read_tok`. Hypothesis: item ordering that keeps a warm prompt cache beats model choice on cost for long plans. Bar: a workload of 15+ items, since cache effects will not show at 5.

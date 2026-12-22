@@ -39,14 +39,15 @@ The `:low`/`:medium`/`:high` suffix is each band's reasoning effort (a band's th
 
 ## Measured results — what each router change is actually worth
 
-Every routing change gets A/B'd through `eval/` and lands here with its caveats, null results included. Status after E001 to E005 in eval/EXPERIMENTS.md:
+Every routing change gets A/B'd through `eval/` and lands here with its caveats, null results included. Status after E001 to E008 in eval/EXPERIMENTS.md:
 
 | change | verdict | evidence |
 |---|---|---|
 | triage rubric (`router.DifficultyBands`) | **keep**, small effect | +0.6/12 route agreement in two independent batches; systematically fixes implicit-d5 items. Details below. |
 | per-band effort (`-routes ...:low`) | **directional only** | one walk run: same 5/5 accepted, 7% cheaper, 24% faster wall clock. k=1 cannot establish 7%. |
 | routing vs no routing at all | **saves, on one mixed plan** | E005 frontier: routing $1.69 vs flat-sonnet $2.35 for the same 4/4, so 28% cheaper. E004: on an all-easy plan routing cost 4x flat-haiku. The saving tracks how mixed the plan is, not router itself. |
-| `-escalate` | **UNMEASURED** | four walk arms produced zero failed cycles, so the retry never fired. The workload cannot create the condition it needs. |
+| `-escalate` | **better than stopping, not shown better than a plain retry** | E008: 4/4 rescued for $0.35 on average, where stopping ships nothing. Retrying on the same model also rescued 3/3, for $0.33. One item, three recorded failures. |
+| `-consult` | **null against `-escalate`** | E008: 4/4 rescued for $0.18 on average against $0.35, with overlapping ranges. Never dearer on the same failure. Stays opt-in. |
 | ledger every cycle (`outcome`) | **mechanically confirmed** | walk ledgers carry every cycle and the harness reads spend back from them; the failure tags are covered by unit tests only, for the same reason. |
 
 ### Routing does save money, on a plan the cheap model cannot finish alone
@@ -96,9 +97,20 @@ Read the last two rows before the first two. The deliberately-under-routed table
 
 So this workload has **no discriminating power over models**, and until that is fixed it cannot judge routing at all. On tasks this size, paying for sonnet and opus buys nothing measurable, which is itself worth knowing before quoting a route table as tuned. A workload that discriminates needs items a cheap model reliably fails, not merely items the rubric labels hard: the two are not the same thing, and this run is the proof.
 
-### `-escalate` is untested
+### After a failure: a second try pays, and which kind is not settled
 
-It reacts to a red cycle by retrying one band **heavier**, an idea taken from kimchi's orchestration instructions. No workload here has produced a red cycle, so nothing in this repository shows that it pays. It stays **off by default** until one does, and the honest comparison then is against an arm that splits the failed item into smaller ones, not against `under` alone.
+E008 (2026-12-22) is the first run here with a gate that can fail, on `hardgo` item04. Haiku failed it three times in twelve, and every arm below started from those same recorded failures. Accepted means the hidden test passed; cost and time leave out the first attempt.
+
+| after the failure | accepted | added cost, mean (range) | added time, mean |
+|---|---|---|---|
+| stop | 0/3 | $0 | 0 |
+| Haiku again, no advice | 3/3 | $0.33 (0.20-0.52) | 352s |
+| `-escalate` to Sonnet | 4/4 | $0.35 (0.23-0.62) | 185s |
+| `-consult` Sonnet, then Haiku | 4/4 | $0.18 (0.11-0.26) | 156s |
+
+Acceptance is the primary metric and it ties, so this is a **null result** between the three kinds of retry. Consult was the cheaper one on each failure, which is worth a larger run and is not a claim: one Go item, one kind of bug, and retries that could run the gate themselves. An item that Haiku fails twice is needed to separate them.
+
+`-escalate` retries one band heavier, an idea taken from kimchi's orchestration instructions. `-consult` has a stronger model explain the failure to the one that failed. Both stay **off by default**. Splitting the failed item into smaller ones has not been measured against either.
 
 ## Triage rubric — what the measurement actually showed
 

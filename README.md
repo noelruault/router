@@ -63,6 +63,7 @@ router run plan.md -routes "1-2:haiku,3-4:sonnet,5:opus" -gate "go test ./..." -
 - Each open item is one `claude -p` cycle, run in the checklist's directory. Items run from top to bottom.
 - An item is done when Claude reports no error and the `-gate` command exits 0. Only then is its box ticked.
 - A failure stops the run with exit code 1, and running it again continues from that item. `-escalate` first retries the item once, one difficulty band higher.
+- `-consult opus` first asks that model why the item failed, then retries once with its advice on the model that failed. The advisor can read files in the directory and has no tool to change them. With `-escalate` as well, the one retry is both heavier and advised. The cost record shows which advisor's items were then finished.
 - `-max 1` runs a single item, which is a good way to start.
 
 `router help` has every flag. `router agent` prints a guide you can give to a coding agent so that it writes plans router can run.
@@ -91,7 +92,9 @@ Sometimes. It depends on how mixed the plan is. These are small measurements wit
 | [`hardgo`](eval/workloads/hardgo), 4 items, one that Haiku failed in both tries | **$1.69, 4 of 4** (added up from per-item runs, with the best model picked for each item) | Sonnet $2.35, 4 of 4; Haiku $0.49, 2 of 4 |
 | [`tinygo`](eval/workloads/tinygo), 5 easy items | $1.39, 5 of 5 | Haiku **$0.35**, 5 of 5; Sonnet $1.48, 5 of 5; Opus $1.93, 5 of 5 |
 
-On the mixed plan the best possible routing cost 28% less than Sonnet alone. On the easy plan it cost four times more than Haiku alone. Each number comes from one or two runs, so treat them as directions. The table suggested in [REFERENCES.md](REFERENCES.md) is not that best routing: on `hardgo` it would cost at least $2.11. `-escalate` has not been measured.
+On the mixed plan the best possible routing cost 28% less than Sonnet alone. On the easy plan it cost four times more than Haiku alone. Each number comes from one or two runs, so treat them as directions. The table suggested in [REFERENCES.md](REFERENCES.md) is not that best routing: on `hardgo` it would cost at least $2.11.
+
+When an item fails, a second try is worth paying for. On one Go item, starting from three recorded failures of Haiku, stopping finished none, and all three kinds of retry finished it every time: Haiku again (3 of 3, $0.33 on average), `-escalate` to Sonnet (4 of 4, $0.35) and `-consult` with Sonnet (4 of 4, $0.18). The cost ranges overlap, so this does not show that `-consult` is better than `-escalate`.
 
 The runs are logged in [eval/EXPERIMENTS.md](eval/EXPERIMENTS.md), with raw records in [eval/results](eval/results). [eval/README.md](eval/README.md) explains how to repeat them, which costs money.
 
