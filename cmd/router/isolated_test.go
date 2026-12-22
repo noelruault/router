@@ -13,10 +13,10 @@ func TestIsolatedWorkerGateSeesNoCredentials(t *testing.T) {
 		t.Run(key, func(t *testing.T) {
 			t.Setenv(key, "must-not-survive")
 			gate := fmt.Sprintf(`test -z "$%s" && test -n "$PATH"`, key)
-			if err := runGate(config{dir: t.TempDir(), gate: gate, isolatedWorker: true}); err != nil {
+			if _, err := runGate(config{dir: t.TempDir(), gate: gate, isolatedWorker: true}); err != nil {
 				t.Fatalf("isolated gate: %v", err)
 			}
-			if err := runGate(config{dir: t.TempDir(), gate: gate}); err == nil {
+			if _, err := runGate(config{dir: t.TempDir(), gate: gate}); err == nil {
 				t.Fatal("foreground gate lost the user's environment")
 			}
 		})
@@ -27,7 +27,9 @@ func TestUnwritableLedgerCountsSpendAndStopsTheWalk(t *testing.T) {
 	for _, tc := range []struct {
 		name               string
 		noTriage, escalate bool
+		advisorModel       string
 	}{
+		{name: "item with an advisor", noTriage: true, advisorModel: "opus"},
 		{name: "item", noTriage: true},
 		{name: "item with escalation", noTriage: true, escalate: true},
 		{name: "triage"},
@@ -53,7 +55,7 @@ func TestUnwritableLedgerCountsSpendAndStopsTheWalk(t *testing.T) {
 			defer func() { execClaude = previous }()
 
 			spent := 0.0
-			cfg := config{file: plan, abs: plan, dir: dir, base: "plan.md", noTriage: tc.noTriage, escalate: tc.escalate, isolatedWorker: true, ledgerFile: readOnly, ledgerSpent: &spent, ledgerErr: new(error)}
+			cfg := config{file: plan, abs: plan, dir: dir, base: "plan.md", noTriage: tc.noTriage, escalate: tc.escalate, advisorModel: tc.advisorModel, isolatedWorker: true, ledgerFile: readOnly, ledgerSpent: &spent, ledgerErr: new(error)}
 			var stdout, stderr strings.Builder
 			if code := walk(cfg, &stdout, &stderr); code != 1 {
 				t.Fatalf("exit = %d, want 1; stderr: %s", code, stderr.String())

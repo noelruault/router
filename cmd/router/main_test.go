@@ -95,7 +95,7 @@ func TestDryRun(t *testing.T) {
 	})
 	p := writePlan(t, "- [ ] `A` [d1] easy\n- [ ] `B` unannotated\n- [ ] `C` [d5] beyond table\n")
 	var out, errb bytes.Buffer
-	code := run([]string{"run", p, "-routes", "1-2:haiku:low", "-model", "sonnet", "-escalate", "-dry"}, &out, &errb)
+	code := run([]string{"run", p, "-routes", "1-2:haiku:low", "-model", "sonnet", "-escalate", "-consult", "opus:high", "-dry"}, &out, &errb)
 	if code != 0 {
 		t.Fatalf("exit %d, stderr: %s", code, errb.String())
 	}
@@ -105,6 +105,7 @@ func TestDryRun(t *testing.T) {
 		"sonnet *", // unannotated B: fallback shown, flagged as pre-triage
 		"triage: 1 unannotated item(s)",
 		"escalate: a failed item retries once",
+		"consult: when an item fails, opus/high diagnoses it",
 		"dry run: 3 item(s), nothing executed",
 		strings.TrimSuffix(p, ".md") + ".usage.jsonl", // documented ledger default
 	} {
@@ -440,6 +441,7 @@ func TestHelp(t *testing.T) {
 			"Exit codes", "Checklist format", "-routes", "router agent", "-triage-model",
 			"<band>:<model>[:<effort>]", // the routing spec's shape
 			"-escalate", "outcome",      // retry + the ledger key failures carry
+			"-consult <model[:effort]>", `"role":"advisor"`, "-max counts items",
 			"-isolated-worker is NOT a sandbox", "You must supply the real boundary",
 		} {
 			if !strings.Contains(out.String(), want) {
@@ -471,7 +473,9 @@ func TestAgentDoc(t *testing.T) {
 			"## Difficulty bands",           // the rubric triage and the plan author share
 			"d5 hard: concurrency",          // ... its load-bearing band
 			"retried ONCE",                  // -escalate semantics: no third try
-			"is NOT a sandbox",              // -isolated-worker leaves the boundary to the caller
+			"share the one retry",           // -consult does not add a third try either
+			`role ("advisor"`, "advisor (on a retry",
+			"is NOT a sandbox", // -isolated-worker leaves the boundary to the caller
 		} {
 			if !strings.Contains(s, want) {
 				t.Errorf("run(%v) agent doc missing %q", args, want)

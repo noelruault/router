@@ -23,6 +23,12 @@ type ModelOutcome struct {
 	CostUSD        float64 `json:"cost_usd"`
 	CostPerSuccess float64 `json:"cost_per_success"`
 	ShipRate       float64 `json:"ship_rate"`
+
+	// The model's record as an advisor (Role is RoleAdvisor), kept out of every field above: advice ships nothing itself, so counting it there would lower the ship rate of a model that did its job.
+	AdviceCycles  int     `json:"advice_cycles,omitempty"`
+	AdviceCostUSD float64 `json:"advice_cost_usd,omitempty"`
+	Advised       int     `json:"advised,omitempty"` // retries that ran with this model's advice, whichever model ran them
+	Rescued       int     `json:"rescued,omitempty"` // of those, the ones that finished the item
 }
 
 // SummarizeOutcomes folds a usage ledger into per-model performance, best ship-rate first.
@@ -35,14 +41,7 @@ func SummarizeOutcomes(path string) []ModelOutcome {
 	defer f.Close()
 
 	by := map[string]*ModelOutcome{}
-	sc := bufio.NewScanner(f)
-	sc.Buffer(make([]byte, 0, 64*1024), 1024*1024)
-	for sc.Scan() {
-		var rec UsageRecord
-		if json.Unmarshal(sc.Bytes(), &rec) != nil {
-			continue
-		}
-		model := rec.Model
+	outcomeOf := func(model string) *ModelOutcome {
 		if model == "" {
 			model = "(unrecorded)"
 		}
@@ -50,6 +49,28 @@ func SummarizeOutcomes(path string) []ModelOutcome {
 		if m == nil {
 			m = &ModelOutcome{Model: model}
 			by[model] = m
+		}
+		return m
+	}
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+	for sc.Scan() {
+		var rec UsageRecord
+		if json.Unmarshal(sc.Bytes(), &rec) != nil {
+			continue
+		}
+		if rec.Advisor != "" {
+			advisor := outcomeOf(rec.Advisor)
+			advisor.Advised++
+			if rec.Outcome == "" {
+				advisor.Rescued++
+			}
+		}
+		m := outcomeOf(rec.Model)
+		if rec.Role == RoleAdvisor {
+			m.AdviceCycles++
+			m.AdviceCostUSD += rec.CostUSD
+			continue
 		}
 		m.Cycles++
 		m.CostUSD += rec.CostUSD

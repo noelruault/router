@@ -160,9 +160,16 @@ type UsageRecord struct {
 	Steps         int                   `json:"steps,omitempty"`
 	Secs          int                   `json:"secs"`
 	Summary       string                `json:"summary,omitempty"` // cycle's final line (the ticket id / outcome), capped
-	// Outcome is empty for a cycle that finished its work, "fail" for one that did not, and "escalated" for a failure a heavier retry followed. A failed cycle still bills, so it still belongs in the ledger; the key is what lets jq tell real spend from productive spend: `jq -s 'map(select(.outcome==null)) | map(.cost_usd) | add'`.
+	// Outcome is empty for a cycle that finished its work, "fail" for one that did not, and "escalated" for a failure a heavier retry was due after. A failed cycle still bills, so it still belongs in the ledger; the key is what lets jq tell real spend from productive spend: `jq -s 'map(select(.outcome==null and .role==null)) | map(.cost_usd) | add'`.
 	Outcome string `json:"outcome,omitempty"`
+	// Role is RoleAdvisor for a cycle that diagnosed a failed item instead of doing work, and empty for every other cycle.
+	Role string `json:"role,omitempty"`
+	// Advisor is the model whose advice this cycle was given. With Outcome it is the verdict on that advice: empty Outcome means it rescued the item.
+	Advisor string `json:"advisor,omitempty"`
 }
+
+// RoleAdvisor marks a UsageRecord whose cycle only gave advice.
+const RoleAdvisor = "advisor"
 
 // AppendLedger is WriteLedger for a caller that treats the ledger as observability and would not fail a cycle over it.
 func AppendLedger(path string, rec UsageRecord) {

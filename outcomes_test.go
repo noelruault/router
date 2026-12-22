@@ -38,6 +38,35 @@ func TestSummarizeOutcomesSeparatesSpendFromProductiveSpend(t *testing.T) {
 	}
 }
 
+// TestSummarizeOutcomesCreditsTheAdvisor: an advisor's record is who it rescued, and giving advice must not count as shipping or as failing to ship.
+func TestSummarizeOutcomesCreditsTheAdvisor(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "u.jsonl")
+	for _, rec := range []UsageRecord{
+		{Model: "cheap", CostUSD: 1, Turns: 5, Outcome: "fail"},
+		{Model: "strong", CostUSD: 3, Turns: 4, Role: RoleAdvisor},
+		{Model: "cheap", CostUSD: 1, Turns: 5, Advisor: "strong"},
+		{Model: "cheap", CostUSD: 1, Turns: 5, Outcome: "fail"},
+		{Model: "strong", CostUSD: 3, Turns: 4, Role: RoleAdvisor},
+		{Model: "cheap", CostUSD: 1, Turns: 5, Outcome: "fail", Advisor: "strong"},
+		{Model: "strong", Turns: 1, Role: RoleAdvisor, Outcome: "fail"}, // asked, no answer: no retry followed
+		{Model: "strong", CostUSD: 5, Turns: 9},
+	} {
+		if err := WriteLedger(path, rec); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := map[string]ModelOutcome{}
+	for _, m := range SummarizeOutcomes(path) {
+		got[m.Model] = m
+	}
+	if want := (ModelOutcome{Model: "strong", Cycles: 1, Succeeded: 1, CostUSD: 5, CostPerSuccess: 5, ShipRate: 1, AdviceCycles: 3, AdviceCostUSD: 6, Advised: 2, Rescued: 1}); got["strong"] != want {
+		t.Errorf("strong = %+v, want %+v", got["strong"], want)
+	}
+	if want := (ModelOutcome{Model: "cheap", Cycles: 4, Succeeded: 1, Failed: 3, CostUSD: 4, CostPerSuccess: 4, ShipRate: 0.25}); got["cheap"] != want {
+		t.Errorf("cheap = %+v, want %+v", got["cheap"], want)
+	}
+}
+
 // TestIsZeroWorkNeedsBothConditions pins the conjunction: a one-turn cycle that cost money is work, so neither condition is enough alone.
 func TestIsZeroWorkNeedsBothConditions(t *testing.T) {
 	for _, c := range []struct {

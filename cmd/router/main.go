@@ -85,6 +85,8 @@ type config struct {
 	triageModel    string // model for the annotate-the-plan pre-pass
 	noTriage       bool   // unannotated items just ride the -model fallback
 	escalate       bool   // retry a failed item once, one band heavier
+	advisorModel   string // diagnoses a failed item before its one retry ("" = nobody is asked)
+	advisorEffort  string
 	isolatedWorker bool
 	oauthToken     []byte
 }
@@ -124,10 +126,19 @@ What one run does:
   4. With -escalate, a failed item is retried ONCE at the next band up (and
      one -effort level up), told what the first attempt failed on. No third
      try: a genuinely broken item still stops the walk.
+  5. With -consult <model[:effort]>, that model first reads the failed work, the
+     gate's output and what the attempt reported, and says what went wrong. It
+     gets Read, Grep and Glob in this directory and no tool that writes. The item
+     is then retried ONCE with the advice, on the model that failed; with
+     -escalate as well, on the next band up. Still one retry in total. No usable
+     advice: the walk stops, or with -escalate retries without it.
 
 Ledger: one JSON line per cycle at <file minus .md>.usage.jsonl (override
 with -ledger), failed cycles included and tagged "outcome":"fail" (or
-"escalated" when a retry followed): they bill, so they count. -budget-usd
+"escalated" when -escalate had a retry due, which the budget may have stopped):
+they bill, so they count. A -consult cycle has "role":"advisor", and the retry
+after it has "advisor":"<model>": without an "outcome", the item was finished
+with that advice. -max counts items, so extra cycles do not use it up. -budget-usd
 checks the ledger's lifetime total before every cycle, so a restarted run
 keeps enforcing the same budget. With a budget set, spending that cannot be
 counted stops the run with exit 1: a ledger that cannot be read or written, or
@@ -223,6 +234,15 @@ With ` + "`-escalate`" + `, a failed item is retried ONCE at the next band up an
 effort level up, and the retry prompt states what the first attempt failed on.
 There is no third try: a genuinely broken item stops the walk.
 
+With ` + "`-consult <model[:effort]>`" + `, that model is asked why the item failed before
+the retry. It gets the item, the gate command and its output, and the failed
+attempt's own report, and can only read files (Read, Grep, Glob). The retry then
+has the advice in its prompt and runs on the model that failed, or one band up
+when ` + "`-escalate`" + ` is set too: the two flags share the one retry. An advisor that
+errors or says nothing leaves ` + "`-escalate`" + ` as it was, and without it stops the
+walk. The advice is printed, and with a budget the advisor and the retry are each
+checked against it before they start.
+
 ## Completion and failure
 
 An item is done only when the claude cycle reports no error AND the -gate
@@ -256,11 +276,18 @@ One JSON object per line at ` + "`<file minus .md>.usage.jsonl`" + ` (-ledger ov
 Keys: ts, cycle (0 = triage), model, effort, session_id, cost_usd, in_tok, out_tok,
 cache_read_tok, cache_creation_tok, model_usage (resolved model names and tokens), turns, model_turns, steps, secs, summary (the item's backticked id), outcome
 (absent when the cycle finished the item, "fail" when it did not,
-"escalated" when a heavier retry followed it).
+"escalated" when -escalate had a heavier retry due, which the budget may have
+stopped), role ("advisor" on a -consult cycle, which does no work itself),
+advisor (on a retry: the model whose advice it had; with no outcome, the item was
+finished with it, though -escalate also made that retry heavier).
 
     jq -s 'map(.cost_usd) | add' plan.usage.jsonl        # total spend
     jq -s 'group_by(.model)' plan.usage.jsonl            # model mix
-    jq -s 'map(select(.outcome)) | length' plan.usage.jsonl   # cycles that failed
+    jq -s 'map(select(.outcome and (.role | not))) | length' plan.usage.jsonl   # tries that failed
+    jq -r 'select(.advisor) | [.summary, .advisor, .model, .outcome // "rescued"] | @tsv' plan.usage.jsonl   # which advisor rescued what
+
+The advisor's session is resumable (` + "`claude --resume <session_id>`" + `, not with
+-isolated-worker) when you want to ask it more.
 
 -budget-usd is checked against this file's lifetime total before every
 cycle, so a restarted run keeps enforcing the same budget. With a budget set, a
@@ -302,6 +329,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	triageModel := fs.String("triage-model", "haiku", "model for the triage pre-pass that annotates unmarked items with [dN]")
 	noTriage := fs.Bool("no-triage", false, "skip the triage pre-pass; unannotated items use the -model fallback")
 	escalate := fs.Bool("escalate", false, "retry a failed item ONCE at the next [dN] band up (and one -effort level up) before stopping the walk")
+	consultSpec := fs.String("consult", "", `model (and optional effort) asked why a failed item failed, e.g. "opus:high"; it can only read files, and the item is retried ONCE with its advice before the walk stops`)
 	isolatedWorker := fs.Bool("isolated-worker", false, "NOT a sandbox: run claude without your customizations or saved sessions, take its login from a descriptor and hide that login from the gate; the caller must supply the real boundary (see 'Isolated worker' in router help)")
 	fs.Usage = func() {
 		fmt.Fprint(fs.Output(), helpText)
@@ -352,6 +380,11 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
+	advisorModel, advisorEffort, err := parseConsult(*consultSpec)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 2
+	}
 	// The checklist path is resolved once here, not per cycle: every claude cycle and the gate run in its directory, and the prompt names it by base name.
 	abs, err := filepath.Abs(args[1])
 	if err != nil {
@@ -362,7 +395,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		file: args[1], abs: abs, dir: filepath.Dir(abs), base: filepath.Base(abs),
 		routes: rt, model: *model, effort: *effort, gate: *gate,
 		max: *max, budget: *budget, ledger: *ledger, ledgerFile: ledgerFile, ledgerSpent: ledgerSpent, dry: *dry,
-		triageModel: *triageModel, noTriage: *noTriage, escalate: *escalate, isolatedWorker: *isolatedWorker, oauthToken: oauthToken,
+		triageModel: *triageModel, noTriage: *noTriage, escalate: *escalate, advisorModel: advisorModel, advisorEffort: advisorEffort, isolatedWorker: *isolatedWorker, oauthToken: oauthToken,
 	}
 	if ledgerFile != nil || cfg.budget > 0 {
 		cfg.ledgerErr = new(error)
@@ -373,6 +406,19 @@ func run(args []string, stdout, stderr io.Writer) int {
 		cfg.ledger = strings.TrimSuffix(cfg.file, ".md") + ".usage.jsonl"
 	}
 	return walk(cfg, stdout, stderr)
+}
+
+// parseConsult reads the -consult value, "<model>[:<effort>]", the same shape a -routes band has after its range. A leading "-" is the next flag taken as the value, because -consult was written as if it were a switch.
+func parseConsult(spec string) (model, effort string, err error) {
+	if spec == "" {
+		return "", "", nil
+	}
+	model, effort, hasEffort := strings.Cut(spec, ":")
+	model, effort = strings.TrimSpace(model), strings.TrimSpace(effort)
+	if model == "" || strings.HasPrefix(model, "-") || hasEffort && (effort == "" || strings.Contains(effort, ":")) {
+		return "", "", fmt.Errorf("router: bad -consult %q: want <model>[:<effort>]", spec)
+	}
+	return model, effort, nil
 }
 
 // isHelp reports whether an argument is any spelling of "show me the help".
@@ -506,20 +552,33 @@ func walk(cfg config, stdout, stderr io.Writer) int {
 		it := items[0]
 		d, marked := router.DifficultyMarker(it.line)
 		model, effort := routeFor(cfg, d, marked)
-		fail := attempt(cfg, it, n, model, effort, "", stdout)
+		result := attempt(cfg, it, n, model, effort, retryContext{}, stdout)
 
-		// -escalate: redo the SAME work one band heavier and one effort level up, exactly once, never a third try, so a genuinely broken item still stops the walk instead of burning the budget on it. The retry is a claude cycle, so the budget gates it like any other.
-		if fail != "" && cfg.escalate && ledgerFailure(cfg) == nil && !budgetReached(cfg, stdout) {
-			up, upEffort := escalateFor(cfg, d, marked, model, effort)
-			if up == model && upEffort == effort {
-				fmt.Fprintf(stdout, "retry %s on %s: nothing heavier configured\n", it.id(), describe(model, effort))
-			} else {
-				fmt.Fprintf(stdout, "escalate %s: %s -> %s\n", it.id(), describe(model, effort), describe(up, upEffort))
+		// One retry whatever the flags, never a third try, so a genuinely broken item still stops the walk instead of burning the budget on it.
+		// -consult and -escalate share that retry: the first adds a diagnosis to it, the second moves it one band heavier and one effort level up. Each cycle here is gated by the budget like any other.
+		if result.failure != "" && (cfg.escalate || cfg.advisorModel != "") && canSpend(cfg, stdout) {
+			next := retryContext{failure: result.failure}
+			if cfg.advisorModel != "" {
+				next.advice = consult(cfg, it, n, describe(model, effort), result, stdout)
 			}
-			fail = attempt(cfg, it, n, up, upEffort, fail, stdout)
+			if (cfg.escalate || next.advice != "") && canSpend(cfg, stdout) {
+				if cfg.escalate {
+					up, upEffort := escalateFor(cfg, d, marked, model, effort)
+					if up == model && upEffort == effort {
+						fmt.Fprintf(stdout, "retry %s on %s: nothing heavier configured\n", it.id(), describe(model, effort))
+					} else {
+						fmt.Fprintf(stdout, "escalate %s: %s -> %s\n", it.id(), describe(model, effort), describe(up, upEffort))
+					}
+					model, effort = up, upEffort
+				}
+				result = attempt(cfg, it, n, model, effort, next, stdout)
+				if result.failure == "" && next.advice != "" {
+					fmt.Fprintf(stdout, "rescued %s: %s finished it with advice from %s\n", it.id(), describe(model, effort), describe(cfg.advisorModel, cfg.advisorEffort))
+				}
+			}
 		}
-		if fail != "" {
-			fmt.Fprintf(stderr, "FAIL %s %s\n", it.id(), fail)
+		if result.failure != "" {
+			fmt.Fprintf(stderr, "FAIL %s %s\n", it.id(), result.failure)
 			return 1
 		}
 		if err := flipDone(cfg.abs, it); err != nil {
@@ -531,14 +590,36 @@ func walk(cfg config, stdout, stderr io.Writer) int {
 	return 0
 }
 
+// canSpend reports whether another claude cycle may start: the ledger can still account for it and the budget has room.
+func canSpend(cfg config, stdout io.Writer) bool {
+	return ledgerFailure(cfg) == nil && !budgetReached(cfg, stdout)
+}
+
+// attemptResult is what a failed try at an item left behind. The zero value means the item is done.
+type attemptResult struct {
+	failure    string // "" when the cycle AND the gate agreed the item is done, else the reason already qualified for the caller's FAIL line: "(claude cycle): ..." or "(gate): ..."
+	report     string // claude's own closing message
+	gateOutput string // what the gate printed, uncapped: the advisor needs more of it than a FAIL line has room for
+}
+
+// retryContext is what a second attempt is told about the first. The zero value means there was no first attempt.
+type retryContext struct {
+	failure string
+	advice  string // the advisor's diagnosis, "" when none was asked for or none came back
+}
+
 // attempt runs one claude cycle for it on the given model/effort, then the gate, and ledgers the cycle win or lose: a failed cycle bills like any other, so leaving it out would make -budget-usd under-count real spend (the triage pass has always ledgered both ways, and item cycles now match).
-// It returns "" when the cycle AND the gate agreed the item is done, else the reason already qualified for the caller's FAIL line: "(claude cycle): ..." or "(gate): ...".
-// prior is the previous attempt's reason, empty on a first attempt: an escalated retry states it in the prompt so the heavier model does not walk the same dead end.
-func attempt(cfg config, it item, cycle int, model, effort, prior string, stdout io.Writer) string {
+// A retry states the previous failure in the prompt so it does not walk the same dead end.
+func attempt(cfg config, it item, cycle int, model, effort string, prior retryContext, stdout io.Writer) attemptResult {
 	// The prompt names the file by base name because the cycle runs in the checklist's directory — a relative name claude can actually open.
 	prompt := fmt.Sprintf("Complete this checklist item from %s, then stop: %s. Work in the current directory.", cfg.base, it.text)
-	if prior != "" {
-		prompt += fmt.Sprintf(" A previous attempt failed %s. Diagnose that failure rather than repeating the same approach.", prior)
+	if prior.failure != "" {
+		prompt += fmt.Sprintf(" A previous attempt failed %s. Diagnose that failure rather than repeating the same approach.", prior.failure)
+	}
+	advisor := ""
+	if prior.advice != "" {
+		advisor = cfg.advisorModel
+		prompt += fmt.Sprintf("\n\nAn advisor read that attempt and could not run anything. Check its diagnosis against the code, then finish the item:\n\n%s", prior.advice)
 	}
 	args := claudeCycleArgs(cfg)
 	if model != "" {
@@ -554,7 +635,7 @@ func attempt(cfg config, it item, cycle int, model, effort, prior string, stdout
 	elapsed := time.Since(start)
 	env := router.ParseEnvelope(out)
 
-	var reason string
+	var reason, gateOutput string
 	switch {
 	// Failure = the exec itself failed or the envelope says is_error. A non-envelope output with exit 0 counts as success on purpose: that is ParseEnvelope's raw fallback (older CLI). A budget cannot accept it, because the cycle's cost is unknown.
 	case execErr != nil || env.IsError:
@@ -566,7 +647,8 @@ func attempt(cfg config, it item, cycle int, model, effort, prior string, stdout
 	case cfg.budget > 0 && !env.OK:
 		reason = "(claude cycle): no result envelope in the output: " + router.CapRunes(strings.TrimSpace(env.Result), 300)
 	case cfg.gate != "":
-		if gerr := runGate(cfg); gerr != nil {
+		var gerr error
+		if gateOutput, gerr = runGate(cfg); gerr != nil {
 			reason = fmt.Sprintf("(gate): %v", gerr)
 		}
 	}
@@ -574,7 +656,7 @@ func attempt(cfg config, it item, cycle int, model, effort, prior string, stdout
 	if reason != "" {
 		outcome = "fail"
 		// "escalated" marks a failure a heavier retry followed, so a ledger reader can tell a dead end from a stepping stone.
-		if cfg.escalate && prior == "" && countable(cfg, env) {
+		if cfg.escalate && prior.failure == "" && countable(cfg, env) {
 			outcome = "escalated"
 		}
 	}
@@ -583,18 +665,87 @@ func attempt(cfg config, it item, cycle int, model, effort, prior string, stdout
 		Effort:  effort,
 		CostUSD: env.CostUSD, InTok: env.InTok, OutTok: env.OutTok,
 		CacheTk: env.CacheTok, CacheCreateTk: env.CacheCreateTok, ModelUsage: env.ModelUsage, Turns: env.Turns, ModelTurns: env.Turns,
-		Secs: int(elapsed.Seconds()), Summary: it.id(), Outcome: outcome,
+		Secs: int(elapsed.Seconds()), Summary: it.id(), Outcome: outcome, Advisor: advisor,
 	})
 	if err := ledgerFailure(cfg); err != nil && reason == "" {
 		reason = fmt.Sprintf("(usage ledger): %v", err)
 	}
 	if reason != "" {
-		return reason
+		return attemptResult{failure: reason, report: env.Result, gateOutput: gateOutput}
 	}
 	fmt.Fprintf(stdout, "$%.2f · %d turns · %s tok (cache read %s, create %s) · %dm%02ds · %s\n",
 		env.CostUSD, env.Turns, router.KTok(env.InTok+env.OutTok), router.KTok(env.CacheTok), router.KTok(env.CacheCreateTok),
 		int(elapsed.Minutes()), int(elapsed.Seconds())%60, it.id())
-	return ""
+	return attemptResult{}
+}
+
+// consult runs one cycle on the -consult model to diagnose a failed attempt and returns its advice, or "" when none came back. It never decides the item: only a retry that passes the gate does.
+// The advice is printed because it is the most useful thing on screen when the retry fails too.
+func consult(cfg config, it item, cycle int, failedRoute string, failed attemptResult, stdout io.Writer) string {
+	args := append(advisorCycleArgs(cfg), "--model", cfg.advisorModel)
+	if cfg.advisorEffort != "" {
+		args = append(args, "--effort", cfg.advisorEffort)
+	}
+	args = append(args, advisorPrompt(cfg, it, failedRoute, failed))
+
+	advisor := describe(cfg.advisorModel, cfg.advisorEffort)
+	fmt.Fprintf(stdout, "consult %s: asking %s why %s failed\n", it.id(), advisor, failedRoute)
+	start := time.Now()
+	out, execErr := runClaude(cfg, args)
+	elapsed := time.Since(start)
+	env := router.ParseEnvelope(out)
+	advice := router.CapRunes(strings.TrimSpace(env.Result), 6000)
+	usable := execErr == nil && !env.IsError && advice != ""
+	outcome := ""
+	if !usable {
+		outcome = "fail"
+	}
+	appendUsage(cfg, env, router.UsageRecord{
+		TS: time.Now().Unix(), Cycle: cycle, Model: cfg.advisorModel, SessionID: env.SessionID,
+		Effort:  cfg.advisorEffort,
+		CostUSD: env.CostUSD, InTok: env.InTok, OutTok: env.OutTok,
+		CacheTk: env.CacheTok, CacheCreateTk: env.CacheCreateTok, ModelUsage: env.ModelUsage, Turns: env.Turns, ModelTurns: env.Turns,
+		Secs: int(elapsed.Seconds()), Summary: it.id(), Outcome: outcome, Role: router.RoleAdvisor,
+	})
+	if err := ledgerFailure(cfg); err != nil {
+		fmt.Fprintf(stdout, "consult %s (usage ledger): %v\n", it.id(), err)
+	}
+	if !usable {
+		detail := router.CapRunes(advice, 300)
+		if execErr != nil {
+			detail = fmt.Sprintf("%v: %s", execErr, detail)
+		}
+		fmt.Fprintf(stdout, "consult %s: no usable advice from %s: %s\n", it.id(), advisor, detail)
+		return ""
+	}
+	fmt.Fprintf(stdout, "$%.2f · %d turns · %dm%02ds · advice for %s from %s:\n%s\n",
+		env.CostUSD, env.Turns, int(elapsed.Minutes()), int(elapsed.Seconds())%60, it.id(), advisor, advice)
+	return advice
+}
+
+// advisorPrompt is the brief for the advisor: what is established, what was tried, and what to answer. Paths and not file bodies, since it can read the directory itself.
+func advisorPrompt(cfg config, it item, failedRoute string, failed attemptResult) string {
+	var prompt strings.Builder
+	fmt.Fprintf(&prompt, "Another model (%s) attempted the checklist item below, from %s in the current directory, and failed. It gets one more try, with your answer in its prompt. Find out why it failed. Read the files it left here; you cannot edit files or run commands, so do not try.\n\nItem: %s\n\n", failedRoute, cfg.base, it.text)
+	if failed.gateOutput != "" {
+		fmt.Fprintf(&prompt, "Established: this command decides whether the item is done, and it failed:\n%s\n\nIts output:\n%s\n\n", cfg.gate, headAndTail(failed.gateOutput, 2000))
+	} else {
+		fmt.Fprintf(&prompt, "Established: the attempt failed %s\n\n", failed.failure)
+	}
+	if report := strings.TrimSpace(failed.report); report != "" {
+		fmt.Fprintf(&prompt, "What the failed attempt said about its own work, which may be wrong:\n%s\n\n", headAndTail(report, 1000))
+	}
+	prompt.WriteString("Answer in under 300 words: 1. the root cause, with file and line; 2. the smallest change that fixes it; 3. any other rule of the item the work still breaks.")
+	return prompt.String()
+}
+
+// headAndTail keeps n runes from each end of s: some tools print the cause first and others last.
+func headAndTail(s string, n int) string {
+	runes := []rune(strings.TrimSpace(s))
+	if len(runes) <= 2*n {
+		return string(runes)
+	}
+	return string(runes[:n]) + "\n[...]\n" + string(runes[len(runes)-n:])
 }
 
 // budgetReached checks the lifetime spend (the ledger survives restarts, so the budget is over the plan's whole life, not one process) before every claude cycle — triage included. A ledger it cannot read also stops the run; budgetStop tells the two apart.
@@ -689,6 +840,16 @@ func claudeCycleArgs(cfg config) []string {
 		args = append(args, "--restricted", "--permission-mode", "acceptEdits", "--safe-mode", "--strict-mcp-config", "--no-session-persistence", "--no-chrome", "--disable-slash-commands")
 	} else {
 		args = append(args, "--dangerously-skip-permissions")
+	}
+	return args
+}
+
+// advisorCycleArgs leaves the advisor with three tools that only read, so "diagnose, do not edit" does not depend on the prompt being obeyed. dontAsk refuses anything that would need permission, such as a read outside the directory, and strict MCP keeps out servers that could write.
+// --tools takes a list, so a flag has to follow it or it swallows the prompt.
+func advisorCycleArgs(cfg config) []string {
+	args := []string{"-p", "--output-format", "json", "--tools", "Read,Grep,Glob", "--permission-mode", "dontAsk", "--strict-mcp-config"}
+	if cfg.isolatedWorker {
+		args = append(args, "--restricted", "--safe-mode", "--no-session-persistence", "--no-chrome", "--disable-slash-commands")
 	}
 	return args
 }
@@ -837,12 +998,15 @@ func dryRun(cfg config, stdout, stderr io.Writer) int {
 	if cfg.escalate {
 		fmt.Fprintln(stdout, "escalate: a failed item retries once at the next band up (one -effort level up), then the walk stops")
 	}
+	if cfg.advisorModel != "" {
+		fmt.Fprintf(stdout, "consult: when an item fails, %s diagnoses it and the one retry gets the advice\n", describe(cfg.advisorModel, cfg.advisorEffort))
+	}
 	fmt.Fprintf(stdout, "dry run: %d item(s), nothing executed (ledger: %s)\n", len(items), cfg.ledger)
 	return 0
 }
 
-// runGate runs the -gate shell command from the checklist's directory. The gate is the executor's independent word on "done" — claude saying so is necessary but not sufficient — so its output is surfaced on failure.
-func runGate(cfg config) error {
+// runGate runs the -gate shell command from the checklist's directory. The gate is the executor's independent word on "done" — claude saying so is necessary but not sufficient — so its output is surfaced on failure: capped in the error, whole in output.
+func runGate(cfg config) (output string, err error) {
 	cmd := exec.Command("sh", "-c", cfg.gate)
 	cmd.Dir = cfg.dir
 	if cfg.isolatedWorker {
@@ -850,9 +1014,9 @@ func runGate(cfg config) error {
 		cmd.Env = withoutClaudeCredentials(os.Environ())
 	}
 	if out, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("%q: %v: %s", cfg.gate, err, router.CapRunes(strings.TrimSpace(string(out)), 300))
+		return string(out), fmt.Errorf("%q: %v: %s", cfg.gate, err, router.CapRunes(strings.TrimSpace(string(out)), 300))
 	}
-	return nil
+	return "", nil
 }
 
 // flipDone marks the item's line "- [x]" in place. The file is re-read and matched by trimmed line content, not remembered index: the claude cycle runs in the same directory and may legitimately edit the checklist (append notes, renumber, even check the box itself). A vanished line therefore means the cycle already handled it and is not an error.
