@@ -87,7 +87,7 @@ Result, the frontier grid:
 | item03 | d4 | **0/2** | 0.10 | 2/2 | 0.73 | sonnet |
 | item04 | d5 | 1/2 | 0.21 | 2/2 | 0.78 | sonnet |
 
-Derived four-item totals by summation: frontier table (haiku, haiku, sonnet, sonnet) **$1.69 for 4/4**; `flat-sonnet` **$2.35 for 4/4**; `flat-haiku` $0.49 for 2/4, which does not qualify at equal acceptance. The shipped REFERENCES table costs at least $2.11 for the same 4/4 because it sends item02 to sonnet ($0.42 of overpay where haiku succeeds 2/2) and item04 to opus where sonnet already ships it 2/2.
+Derived four-item totals by summation: frontier table (haiku, haiku, sonnet, sonnet) **$1.69 for 4/4**; `flat-sonnet` **$2.35 for 4/4**; `flat-haiku` $0.49 for 2/4, which does not qualify at equal acceptance. The shipped REFERENCES table costs at least $2.11 for the same 4/4 because it sends item02 to sonnet ($0.42 of overpay where haiku succeeds 2/2) and item04 to opus where sonnet already ships it 2/2. (Correction, 2026-12-22: "for the same 4/4" is an assumption. That table was not run here, opus was never tried on item04, and the $2.11 uses sonnet's price for it.)
 
 Verdict: KEEP. `hardgo` is admitted as a discriminating workload (item03 separates cleanly, item04 partially, item02 not at all). **Routing saves money on this workload: 28% under `flat-sonnet` at identical acceptance.** The mechanism is visible per item rather than inferred: haiku on item03 costs $0.10 and delivers nothing, so under-routing it is not a saving but $0.10 of waste on top of the $0.73 sonnet still charges.
 

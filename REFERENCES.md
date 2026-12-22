@@ -65,7 +65,7 @@ Summing the frontier gives **$1.69 for 4/4** against **$2.35 for flat-sonnet**, 
 
 **Later runs weaken this.** In E008 Haiku passed item03 in 2 of 3 tries and item04 in 8 of 12, so the 0/2 above did not repeat and the 28% is one observation, not a rate. The setup had changed in between: a newer Claude Code, its safe mode and a test timeout.
 
-**The shipped table is not the frontier.** Applied to this workload it costs at least $2.11 for the same 4/4, because it routes item02 to sonnet where haiku succeeds 2/2 ($0.42 of overpay) and item04 to opus where sonnet already succeeds 2/2. That is w07's calibration job, and it means the table currently sits at least 25% above optimal here while also being beaten by plain flat-sonnet.
+**The built-in table is not the frontier.** It was never run on this workload. It sends item02 to sonnet, where haiku succeeds 2/2 ($0.42 of overpay), and item04 to opus, where sonnet already succeeds 2/2. Summing the cells with sonnet's price for item04, because opus was never tried there, gives $2.11, which is 25% above the frontier; the real cost is probably higher. Calibrating the table is w07's job.
 
 **So the honest scope of the claim**: routing pays in proportion to how mixed a plan is. All-easy plans (E004) make it 4x worse than flat-cheap; mixed plans make it 28% better than flat-strong; a uniformly hard plan would make the two identical. And `[dN]` still does not predict capability, since item02 is labelled d4 and haiku clears it 2/2.
 
