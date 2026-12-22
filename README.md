@@ -50,6 +50,7 @@ A [second opinion](#a-second-opinion) works with the stand-in too. This adds an 
 
 ```sh
 router consult problem.md -ask opus
+router consult -list
 ```
 
 Open a new terminal before a real run, so that the stand-in is no longer on your `PATH`.
@@ -86,7 +87,22 @@ When you are stuck on something that is not in a checklist, write the problem an
 router consult problem.md -ask opus:high
 ```
 
-The advisor reads the file and the project, and has no tool to change either. router adds the answer to the file, under a dated heading. Try it, and write below it whether it worked. Then ask again if you need to: the same advisor continues its session, and another one starts fresh and sees the whole file, your verdicts included. [examples/problem.md](examples/problem.md) shows a file with sharp questions.
+The advisor reads the file and the project, and has no tool to change either. router adds the answer to the file, under a dated heading. Try it, and replace `open` in the line `Verdict: open` with one word: `worked`, `partly` or `failed`. Write why on the line below it. Then ask again if you need to: the same advisor continues its session, and another one starts fresh and sees the whole file, your verdicts included.
+
+Before the first question router checks, for free, that the file says what happens, what you ruled out and what you ask. If a part is missing it names it and asks nothing; `-anyway` asks as it is. [examples/problem.md](examples/problem.md) shows a complete file.
+
+`router consult -list` reads the problem files in a directory, also for free:
+
+```
+solved  problem.md  The queue in queue.txt stops accepting work
+        1. sonnet: failed
+        2. opus: worked
+
+opus: 1 of 1 answers worked, 0 without a verdict
+sonnet: 0 of 1 answers worked, 0 without a verdict
+```
+
+A verdict line with anything more than that one word counts as open. The totals are what you marked and not a comparison of models: each one was asked about different problems.
 
 ## Safety
 

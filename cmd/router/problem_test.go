@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-const problemText = "# Flaky queue\n\nQuestions:\n\n1. Why does it hang?\n"
+const problemText = "# Flaky queue\n\nSubmit blocks after the first error.\n\n## Ruled out\n\n- a larger buffer\n\n## Questions\n\n1. Why does it hang?\n"
 
 func writeProblem(t *testing.T, content string) string {
 	t.Helper()
@@ -60,7 +60,7 @@ func TestConsultProblem(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
 	saved := readText(t, path)
-	if !strings.HasPrefix(saved, problemText) || !strings.Contains(saved, " · opus/high\n\n> advice-1\n\nVerdict (") {
+	if !strings.HasPrefix(saved, problemText) || !strings.Contains(saved, " · opus/high\n\n> advice-1\n\nVerdict: open\n") {
 		t.Errorf("file:\n%s", saved)
 	}
 	if err := appendText(path, 0, "It did not work, now it panics.\n"); err != nil {
@@ -98,6 +98,7 @@ func TestConsultProblemStartsFresh(t *testing.T) {
 		{"a new problem in an old file name", problemText, record("old"), []string{"opus"}},
 		{"no ledger", answered, "", []string{"opus"}},
 		{"a session that is really a flag", answered, record("--dangerously-skip-permissions"), []string{"opus"}},
+		{"an answer from somebody else only", strings.Replace(answered, "opus", "sonnet", 1), record("old"), []string{"opus"}},
 		{"another file's session", answered, strings.Replace(record("old"), "problem.md", "other.md", 1), []string{"opus"}},
 		{"a session that is gone", answered, "not json\n" + record("old"), []string{"opus<old", "opus"}},
 	} {

@@ -498,7 +498,7 @@ func TestHelp(t *testing.T) {
 			"<band>:<model>[:<effort>]", // the routing spec's shape
 			"-escalate", "outcome",      // retry + the ledger key failures carry
 			"-consult <model[:effort]>", `"role":"advisor"`, "-max counts items",
-			".consults.md", "router consult <problem.md> -ask", "that answers",
+			".consults.md", "router consult <problem.md> -ask", "that answers", "router consult -list [dir]", "one word: worked, partly or failed",
 			"-isolated-worker is NOT a sandbox", "You must supply the real boundary",
 		} {
 			if !strings.Contains(out.String(), want) {
@@ -531,7 +531,7 @@ func TestAgentDoc(t *testing.T) {
 			"d5 hard: concurrency",          // ... its load-bearing band
 			"retried ONCE",                  // -escalate semantics: no third try
 			"share the one retry",           // one -consult advisor does not add a third try either
-			"-ask <advisor>", "## Ruled out", "Write the verdict",
+			"-ask <advisor>", "## Ruled out", "Write the verdict", "Verdict: open", "-anyway", "consult -list [dir]",
 			`role ("advisor"`, "advisor (on a retry",
 			"is NOT a sandbox", // -isolated-worker leaves the boundary to the caller
 		} {

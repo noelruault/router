@@ -1,7 +1,7 @@
 // Command router is a foreground checklist executor: walk a finite markdown plan item-by-item, each unchecked "- [ ]" line one `claude -p` cycle on the model the item's [dN] difficulty marker routes to. It is the foreground sibling of loopctl's unattended runner, for the "run this plan to done while I watch" case.
 //
 //	router run <checklist.md> [flags]
-//	router consult <problem.md> -ask <advisor>   (one second opinion, no checklist)
+//	router consult <problem.md> -ask <advisor>   (a second opinion, no checklist)
 //
 // Plain checklists work too: when open items lack [dN] markers, a triage pre-pass (one cheap cycle, default haiku, -no-triage to skip) annotates the file in place so the walk routes on the markers it wrote.
 //
@@ -94,7 +94,8 @@ type config struct {
 // helpText is the guide printed by `router help` (and -h/--help anywhere):
 // enough that a human — or an agent driving this binary — can use it without reading the source. Flag defaults are appended by the flag set.
 const helpText = `usage: router run <checklist.md> [flags]
-       router consult <problem.md> -ask <advisor>
+       router consult <problem.md> -ask <advisor> [-anyway]
+       router consult -list [dir]
 
 Walk a markdown checklist to done, one claude -p cycle per unchecked item,
 picking each item's model from its difficulty. Foreground and finite: any
@@ -151,12 +152,22 @@ file cannot be written the run says so and goes on.
 Second opinion: router consult <problem.md> -ask <advisor> has nothing to do with
 a checklist. Write the problem and your questions in the file and run it from the
 project's directory. The advisor reads the file and the project, cannot change
-either, and its answer is added to the file under "## Attempt". You write the
-verdict below it. The same advisor again continues its session with the file as
-it is now; another one starts fresh and sees the whole file. The cost goes to
-<problem minus .md>.usage.jsonl, where the session is found again. There is no
-budget flag: it is one cycle. Exit 0: answer saved. 1: no answer, or not saved.
-2: bad input, nothing spent. 'router agent' has a template for the file.
+either, and its answer is added to the file under "## Attempt". The same advisor
+again continues its session with the file as it is now; another one starts fresh
+and sees the whole file. The cost goes to <problem minus .md>.usage.jsonl, where
+the session is found again. There is no budget flag: it is one cycle. Exit 0:
+answer saved. 1: no answer, or not saved. 2: bad input, nothing spent.
+  Check: a first question is only sent when the file says what happens, what was
+  tried (a heading with "ruled out" or "tried") and what you ask (a heading with
+  "question"). Otherwise router names what is missing and exits 2. -anyway asks
+  as it is. 'router agent' has a template.
+  Verdict: each answer ends with the line "Verdict: open". Replace open with
+  one word: worked, partly or failed. Write why on the line below it. Anything
+  else on that line, or two verdict lines under one answer, counts as open.
+  List: router consult -list [dir] reads the problem files in dir (default: this
+  one, not its subdirectories) and spends nothing. It shows each file's title,
+  "solved" when an answer is marked worked and else "open", who was asked and the
+  verdicts, then how many of each advisor's answers worked.
 
 Ledger: one JSON line per cycle at <file minus .md>.usage.jsonl (override
 with -ledger), failed cycles included and tagged "outcome":"fail" (or
@@ -198,6 +209,7 @@ Examples:
   router run plan.md -budget-usd 5
   router run plan.md -gate "go test ./..." -consult opus,opus,sonnet
   router consult problem.md -ask opus:high
+  router consult -list notes
 
 Agents: 'router agent' prints a markdown guide (plan-authoring contract,
 ledger schema, exit codes) meant to be loaded into an LLM agent's context.
@@ -291,12 +303,14 @@ on.
 ## Second opinion when you are stuck
 
     router consult <problem.md> -ask <advisor>    # e.g. opus:high
+    router consult -list [dir]                    # free: what was asked, what worked
 
 Use it when you have tried the same problem about three times without progress, or
 when the person asks for another model's view. Not for what you can check yourself
 by running something. It costs one cycle, so tell the person you are doing it.
 
-1. Look for an earlier problem file about the same thing, and read its verdicts.
+1. Run ` + "`-list`" + ` on the directory with the problem files. If one is about the same
+   thing, read it before you ask. One problem is one file.
 2. Write the file. The answer is only as good as this:
 
        # <the problem in one line>
@@ -305,7 +319,7 @@ by running something. It costs one cycle, so tell the person you are doing it.
        <the exact error or behaviour, and the command that shows it>
 
        ## Established
-       - <fact> (from <command or file:line>)
+       - <fact, with the command or file:line that shows it>
 
        ## Ruled out
        - <what was tried>: <what happened>
@@ -315,11 +329,17 @@ by running something. It costs one cycle, so tell the person you are doing it.
 
    Name files, do not paste them: the advisor can read the project and cannot run
    anything. Leave out secrets. Keep it short: over 100 KB is refused.
+   Before the first question router checks that what happens, what was ruled out
+   and a question are filled in, and exits 2 naming what is not. Write it; use
+   ` + "`-anyway`" + ` only when there is nothing to write.
 3. Run the command from the project's directory. The answer is added to the file as
    ` + "`## Attempt · <date> · <advisor>`" + `.
 4. The answer is an opinion. Check it against the code and try it.
-5. Write the verdict under the attempt: worked, partly or not, and why. The next
-   advisor reads it, and so does the next agent with the same problem.
+5. Write the verdict: replace open in the answer's ` + "`Verdict: open`" + ` line with
+   one word, worked, partly or failed, and write why on the line below it. Leave
+   any copy of that line inside the quoted answer alone. Mark worked only after you
+   saw it work. More words on the line count as open. The next advisor reads it,
+   and so does the next agent with the same problem.
 6. Still stuck: add what you learned and run it again. The same advisor continues
    its session. A different one starts fresh and sees the whole file.
 
@@ -420,7 +440,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprint(fs.Output(), helpText)
 		fs.PrintDefaults()
 		fmt.Fprintln(fs.Output(), "\nFlags of router consult:")
-		consultFlags, _ := problemFlags(fs.Output())
+		consultFlags, _, _ := problemFlags(fs.Output())
 		consultFlags.PrintDefaults()
 	}
 
@@ -437,7 +457,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fs.SetOutput(stdout)
 		fs.PrintDefaults()
 		fmt.Fprint(stdout, "```\n\nFor `router consult`:\n\n```\n")
-		consultFlags, _ := problemFlags(stdout)
+		consultFlags, _, _ := problemFlags(stdout)
 		consultFlags.PrintDefaults()
 		fmt.Fprint(stdout, "```\n")
 		return 0
