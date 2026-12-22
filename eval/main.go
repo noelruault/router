@@ -79,6 +79,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	routes := fs.String("routes", "1-2:haiku,3-4:sonnet,5:opus", "route table the triage score is judged against")
 	budget := fs.Float64("budget-usd", 8, "walk mode: -budget-usd handed to each router run, so one bad arm cannot drain the account")
 	only := fs.String("only", "", "walk mode: run just this item id, by marking every other item done in the copied plan (frontier cells cost one item, not a plan)")
+	gateName := fs.String("gate", "", `walk mode: use workloads/<name>.gate instead of the workload's own; {{checks}} in it becomes a private copy of workloads/testdata/<name>, so a gate can run checks no cycle wrote`)
 	doRun := fs.Bool("run", false, "actually execute (and spend); without it, print the matrix only")
 	root := fs.String("root", ".", "repo root (eval/ lives under it)")
 	out := fs.String("out", "", `results directory (default "<root>/eval/results")`)
@@ -119,7 +120,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "triage":
 		payload, err = runTriage(evalDir, *workload, arms, *k, *model, rt, stdout, stderr)
 	case "walk":
-		payload, err = runWalk(evalDir, *workload, arms, *k, *budget, *only, stdout, stderr)
+		if *gateName == "" {
+			*gateName = *workload
+		}
+		payload, err = runWalk(evalDir, *workload, *gateName, arms, *k, *budget, *only, stdout, stderr)
 	default:
 		fmt.Fprintf(stderr, "unknown -mode %q\n", *mode)
 		return 2
@@ -130,7 +134,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	rec := map[string]any{
 		"ts": started.UTC().Format(time.RFC3339), "mode": *mode, "workload": *workload,
-		"arms": arms, "k": *k, "model": *model, "routes": *routes, "results": payload,
+		"arms": arms, "k": *k, "model": *model, "routes": *routes, "gate": *gateName, "results": payload,
 	}
 	path, err := writeResult(*out, started, *mode, *workload, rec)
 	if err != nil {
@@ -281,18 +285,21 @@ type walkRun struct {
 	Escalated      int               `json:"escalated_cycles"`
 	Secs           int               `json:"secs"`
 	Exit           int               `json:"exit"`
+	// Ledger is every cycle of the run, without session ids: totals alone cannot say which model an advisor rescued.
+	Ledger []router.UsageRecord `json:"ledger,omitempty"`
 }
 
-func runWalk(evalDir, workload string, arms []string, k int, budget float64, only string, stdout, stderr io.Writer) (any, error) {
+func runWalk(evalDir, workload, gateName string, arms []string, k int, budget float64, only string, stdout, stderr io.Writer) (any, error) {
 	fixture := filepath.Join(evalDir, "workloads", workload)
 	armFlags, err := loadArms(filepath.Join(evalDir, "workloads", workload+".arms.tsv"))
 	if err != nil {
 		return nil, err
 	}
-	gate, err := os.ReadFile(filepath.Join(evalDir, "workloads", workload+".gate"))
+	gate, cleanGate, err := loadGate(evalDir, gateName)
 	if err != nil {
 		return nil, err
 	}
+	defer cleanGate()
 	// Under testdata/ on purpose: these tests reference symbols the cycles have not written yet, so the go tool must skip them in the repo gate.
 	acceptance := filepath.Join(evalDir, "workloads", "testdata", workload)
 	items, err := itemDirs(acceptance)
@@ -354,7 +361,7 @@ func runWalk(evalDir, workload string, arms []string, k int, budget float64, onl
 			}
 			args := append([]string{"run", "plan.md",
 				"-budget-usd", strconv.FormatFloat(budget, 'f', -1, 64),
-				"-gate", strings.TrimSpace(string(gate))}, flags...)
+				"-gate", gate}, flags...)
 			start := time.Now()
 			out, execErr := execCmd(work, bin, args...)
 			r := walkRun{Arm: arm, Run: i, Flags: flags, Secs: int(time.Since(start).Seconds())}
@@ -364,7 +371,10 @@ func runWalk(evalDir, workload string, arms []string, k int, budget float64, onl
 				fmt.Fprintf(stderr, "%s/%d: %v\n%s\n", arm, i, execErr, out)
 				r.Exit = -1
 			}
+			// The work tree goes away below, and what router said about a failure goes with it.
+			fmt.Fprintln(stdout, strings.TrimSpace(out))
 			st := LedgerStats(filepath.Join(work, "plan.usage.jsonl"))
+			r.Ledger = st.Records
 			r.CostUSD, r.Cycles, r.Failed, r.Escalated = st.CostUSD, st.Cycles, st.Failed, st.Escalated
 			r.InTok, r.OutTok, r.CacheTok, r.CacheCreateTok = st.InTok, st.OutTok, st.CacheTok, st.CacheCreateTok
 			plan, _ := os.ReadFile(planPath)
@@ -548,6 +558,7 @@ type Stats struct {
 	CacheCreateTok          int
 	Cycles, Failed          int
 	Escalated               int
+	Records                 []router.UsageRecord
 }
 
 // IsolatePlan marks every open checklist item except id as done, so a walk over the result runs exactly one item.
@@ -586,6 +597,8 @@ func LedgerStats(path string) Stats {
 		if err := dec.Decode(&rec); err != nil {
 			break
 		}
+		rec.SessionID = ""
+		st.Records = append(st.Records, rec)
 		st.Cycles++
 		st.CostUSD += rec.CostUSD
 		st.InTok += rec.InTok
@@ -627,6 +640,29 @@ func loadTruth(path string) (map[string]int, map[string]string, error) {
 		}
 	}
 	return truth, notes, nil
+}
+
+// loadGate reads workloads/<name>.gate. A gate that names {{checks}} gets a copy of testdata/<name> outside the repository: a failing gate's command line reaches the retry's prompt, and a path into the repository would lead it to the acceptance tests.
+// clean removes the copy.
+func loadGate(evalDir, name string) (gate string, clean func(), err error) {
+	clean = func() {}
+	body, err := os.ReadFile(filepath.Join(evalDir, "workloads", name+".gate"))
+	if err != nil {
+		return "", clean, err
+	}
+	gate = strings.TrimSpace(string(body))
+	if !strings.Contains(gate, "{{checks}}") {
+		return gate, clean, nil
+	}
+	dir, err := os.MkdirTemp("", "eval-checks-")
+	if err != nil {
+		return "", clean, err
+	}
+	if err := os.CopyFS(dir, os.DirFS(filepath.Join(evalDir, "workloads", "testdata", name))); err != nil {
+		os.RemoveAll(dir)
+		return "", clean, err
+	}
+	return strings.ReplaceAll(gate, "{{checks}}", dir), func() { os.RemoveAll(dir) }, nil
 }
 
 // loadArms reads "<name>\t<flags...>" walk arms. Adding an arm is a line, not a code change.

@@ -1,0 +1,61 @@
+{
+  "type": "result",
+  "subtype": "success",
+  "is_error": false,
+  "num_turns": 12,
+  "total_cost_usd": 0.15303270000000002,
+  "result": "Perfect! I've completed the `item04` checklist item. Here's what was implemented:\n\n## Summary\n\n**File: `item04/fetch.go`**\n- Implemented `Fetch()` function with a worker pool pattern\n- Enforces bounded concurrency (no more than `workers` calls in flight)\n- Normalizes `workers <= 0` to 1\n- Maintains result order matching input ids order\n- Returns first error and cancels in-flight work via context\n- Handles already-cancelled context without calling fn\n- Uses WaitGroup to ensure all goroutines exit before returning\n- Uses buffered channels to prevent blocking on result sends\n\n**File: `item04/fetch_test.go`**\n- 12 comprehensive tests covering:\n  - Basic functionality and order preservation\n  - Worker limit enforcement with concurrent call tracking\n  - Error handling with early termination\n  - Empty ids case\n  - Worker defaulting (0, -1, -100 all become 1)\n  - Context cancellation (before and during processing)\n  - Goroutine cleanup verification\n  - Single and many worker scenarios\n  - Context value propagation\n\nAll tests pass with `go test -race` ✓ and `go vet` ✓\n\nThe implementation satisfies all requirements:\n- Calls fn once per id with bounded concurrency\n- Returns results in order\n- Stops promptly on error with context cancellation\n- No goroutine leaks on any path\n- Race-free under `go test -race`",
+  "usage": {
+    "input_tokens": 98,
+    "cache_creation_input_tokens": 20862,
+    "cache_read_input_tokens": 350957,
+    "output_tokens": 15223,
+    "output_tokens_details": {
+      "thinking_tokens": 9941
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 20862,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "not_available",
+    "iterations": [
+      {
+        "input_tokens": 8,
+        "output_tokens": 626,
+        "cache_read_input_tokens": 37186,
+        "cache_creation_input_tokens": 261,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 261
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-haiku-4-5": {
+      "inputTokens": 98,
+      "outputTokens": 15223,
+      "cacheReadInputTokens": 350957,
+      "cacheCreationInputTokens": 20862,
+      "webSearchRequests": 0,
+      "costUSD": 0.15303270000000002,
+      "contextWindow": 200000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 9941,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 20862,
+      "canonicalModel": "claude-haiku-4-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "duration_ms": 133325
+}

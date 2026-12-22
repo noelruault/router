@@ -25,6 +25,18 @@ The primary metric is **route agreement**, not marker equality. Under `1-2:haiku
 - **New triage workload**: `workloads/<name>.md` (a plan with NO markers) plus `workloads/<name>.truth.tsv` (`id<TAB>difficulty<TAB>why`). A unit test asserts the two agree and that the plan really ships bare.
 - **New walk workload**: a directory `workloads/<name>/` holding its own `go.mod` and `plan.md` (its own module, so the repo gate skips it), a `workloads/<name>.gate`, an arms tsv, and hidden tests at `workloads/testdata/<name>/<item>/zz_acceptance_test.go`. They live under `testdata/` because they reference symbols no cycle has written yet, and the go tool ignores `testdata/` everywhere.
 
+- **A gate that can fail**: a walk workload's gate runs tests the cycle wrote, which agree with a wrong implementation. `-gate <name>` uses `workloads/<name>.gate` instead, and `{{checks}}` in it becomes a temporary copy of `workloads/testdata/<name>/`, where tests no cycle wrote can live. `hardgo-checked` has them for item04.
+
+To compare what happens **after** a failure (`-escalate`, `-consult`), start every arm from the same one. `first-attempt/claude` stands in for `claude`: it records one real first attempt, or replays a recorded one for free, and passes everything else to the real command. Three failures of item04 are in `first-attempt/testdata`:
+
+```sh
+go build -o /tmp/eval ./eval
+PATH="$PWD/eval/first-attempt:$PATH" REAL_CLAUDE="$(command -v claude)" FIRST_ATTEMPT="$PWD/eval/first-attempt/testdata/s6" \
+  /tmp/eval -mode walk -workload hardgo -gate hardgo-checked -only item04 -arms cheap-escalate,cheap-consult -k 1 -run
+```
+
+The replayed attempt keeps its original cost in the ledger, so take it off when you report what a run spent.
+
 Design an arm pair so it isolates ONE variable. `routed` vs `routed-effort` differ only in the effort suffixes; `under` vs `under-escalate` share a deliberately-too-cheap table so the only difference is whether a failure gets retried a band higher. An arm that changes two things at once measures nothing.
 
 ## Reading a result honestly
@@ -35,6 +47,7 @@ Results land in `results/<utc>-<mode>-<workload>.json` with every run's markers 
 
 ## Known limits
 
+- Acceptance runs the whole package, the cycle's own tests included, so a flaky test the cycle wrote rejects a correct implementation (`s8` in E008).
 - Ground-truth labels for `router-12` were authored alongside the plan, which is a bias worth naming when quoting a result from it. A workload labelled by someone else would be stronger evidence.
 - `-mode walk` charges per item, so the fixture is deliberately small; it can tell you an arm shipped less or cost more, but 5 items and k=1 will not resolve a 10% cost difference.
 - The walk fixture judges Go work. Routing behaviour on prose, config or frontend tickets is not covered by it.

@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Stands in for `claude` so that arms which differ only after a failure can start from the same failure.
+# Put this directory first on PATH, name the real command in REAL_CLAUDE and a directory in FIRST_ATTEMPT:
+#   an empty FIRST_ATTEMPT records one real first attempt there (its files and its result envelope);
+#   a recorded one is replayed at no cost, and its original cost is what the ledger shows.
+# Advisor cycles and retries always go to the real command and are billed.
+# One item per run (eval's -only): there is one recording, so a second item would replay the first.
+set -euo pipefail
+: "${REAL_CLAUDE:?path of the real claude}" "${FIRST_ATTEMPT:?directory to record to or replay from}"
+
+prompt="${*: -1}"
+if [[ "$prompt" != "Complete this checklist item from "* || "$prompt" == *" A previous attempt failed "* ]]; then
+	exec "$REAL_CLAUDE" "$@"
+fi
+if [[ -f "$FIRST_ATTEMPT/envelope.json" ]]; then
+	cp -R "$FIRST_ATTEMPT/files/." .
+	cat "$FIRST_ATTEMPT/envelope.json"
+	exit
+fi
+mkdir -p "$FIRST_ATTEMPT/files"
+status=0
+"$REAL_CLAUDE" "$@" > "$FIRST_ATTEMPT/recording" || status=$?
+# Printed before anything here can fail: it is the only account of what the attempt cost.
+cat "$FIRST_ATTEMPT/recording"
+[[ $status -eq 0 ]] || exit "$status"
+for package in item*/; do
+	[[ ! -d "$package" ]] || cp -R "${package%/}" "$FIRST_ATTEMPT/files/"
+done
+mv "$FIRST_ATTEMPT/recording" "$FIRST_ATTEMPT/envelope.json"

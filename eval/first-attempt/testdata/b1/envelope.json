@@ -1,0 +1,22 @@
+{
+  "type": "result",
+  "subtype": "success",
+  "is_error": false,
+  "num_turns": 1,
+  "total_cost_usd": 0.3198282,
+  "result": "The earlier background task notification is just a stale notification from the hanging test earlier. The work has been successfully completed and verified in the foreground with all tests passing and race detection clean.",
+  "usage": {
+    "input_tokens": 220,
+    "output_tokens": 27922,
+    "cache_read_input_tokens": 989562,
+    "cache_creation_input_tokens": 40521
+  },
+  "modelUsage": {
+    "claude-haiku-4-5": {
+      "inputTokens": 220,
+      "outputTokens": 27922,
+      "cacheReadInputTokens": 989562,
+      "cacheCreationInputTokens": 40521
+    }
+  }
+}

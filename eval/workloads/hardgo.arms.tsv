@@ -6,3 +6,11 @@ flat-opus	-no-triage -model claude-opus-4-8
 routed	-no-triage -routes 1-2:claude-haiku-4-5,3-4:claude-sonnet-5,5:claude-opus-4-8
 under	-no-triage -routes 1-4:claude-haiku-4-5,5:claude-sonnet-5
 under-escalate	-no-triage -escalate -routes 1-4:claude-haiku-4-5,5:claude-sonnet-5
+# What to do about a failure: haiku for every item, and one difference after it fails. The band 6 no item has gives -escalate a heavier model to reach from d5.
+# Use with -gate hardgo-checked, because hardgo's own gate only runs the tests the cycle wrote.
+cheap	-no-triage -routes 1-5:claude-haiku-4-5,6:claude-sonnet-5
+# cheap-retry has nothing heavier to escalate to, so it is the same model again without advice: what a second try is worth on its own.
+cheap-retry	-no-triage -escalate -routes 1-5:claude-haiku-4-5
+cheap-escalate	-no-triage -escalate -routes 1-5:claude-haiku-4-5,6:claude-sonnet-5
+cheap-consult	-no-triage -consult claude-sonnet-5 -routes 1-5:claude-haiku-4-5,6:claude-sonnet-5
+cheap-consult-opus	-no-triage -consult claude-opus-4-8 -routes 1-5:claude-haiku-4-5,6:claude-sonnet-5

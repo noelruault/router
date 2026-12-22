@@ -56,7 +56,7 @@ func TestScore(t *testing.T) {
 func TestLedgerStats(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "plan.usage.jsonl")
 	for _, rec := range []router.UsageRecord{
-		{Cycle: 1, CostUSD: 0.10, InTok: 100, OutTok: 10, CacheTk: 1000, CacheCreateTk: 100},
+		{Cycle: 1, SessionID: "private", CostUSD: 0.10, InTok: 100, OutTok: 10, CacheTk: 1000, CacheCreateTk: 100},
 		{Cycle: 2, CostUSD: 0.05, InTok: 100, OutTok: 10, CacheTk: 1000, CacheCreateTk: 100, Outcome: "escalated"},
 		{Cycle: 2, CostUSD: 0.20, InTok: 100, OutTok: 10, CacheTk: 1000, CacheCreateTk: 100},
 		{Cycle: 3, CostUSD: 0.02, InTok: 100, OutTok: 10, CacheTk: 1000, CacheCreateTk: 100, Outcome: "fail"},
@@ -66,6 +66,9 @@ func TestLedgerStats(t *testing.T) {
 	st := LedgerStats(p)
 	if st.Cycles != 4 || st.Failed != 2 || st.Escalated != 1 {
 		t.Errorf("cycles/failed/escalated = %d/%d/%d, want 4/2/1", st.Cycles, st.Failed, st.Escalated)
+	}
+	if len(st.Records) != 4 || st.Records[0].SessionID != "" {
+		t.Errorf("records = %+v, want all four without session ids: results are published", st.Records)
 	}
 	if st.CostUSD < 0.36 || st.CostUSD > 0.38 {
 		t.Errorf("cost = %v, want ~0.37 (failed cycles included)", st.CostUSD)
@@ -133,6 +136,40 @@ func TestLoadWorkloadFiles(t *testing.T) {
 	want := []string{"-no-triage", "-routes", "1-2:haiku,5:opus"}
 	if len(arms) != 1 || strings.Join(arms["routed"], " ") != strings.Join(want, " ") {
 		t.Errorf("loadArms = %v, want routed -> %v", arms, want)
+	}
+}
+
+// TestLoadGate: a gate with its own checks gets them from a copy, because its command line reaches the retry's prompt and must not lead back to the acceptance tests.
+func TestLoadGate(t *testing.T) {
+	plain, clean, err := loadGate(".", "hardgo")
+	defer clean()
+	if err != nil || plain != "go vet ./... && go test ./..." {
+		t.Errorf("hardgo gate = %q, %v", plain, err)
+	}
+	gate, cleanChecks, err := loadGate(".", "hardgo-checked")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, script, found := strings.Cut(gate, "&& sh ")
+	if !found || strings.Contains(gate, "{{") {
+		t.Fatalf("gate = %q", gate)
+	}
+	repository, err := filepath.Abs("..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.HasPrefix(script, repository) {
+		t.Errorf("gate runs from the repository: %s", script)
+	}
+	if _, err := os.Stat(filepath.Join(filepath.Dir(script), "item04", "zz_gate_test.go")); err != nil {
+		t.Error(err)
+	}
+	cleanChecks()
+	if _, err := os.Stat(script); !os.IsNotExist(err) {
+		t.Errorf("the copy outlived its run: %v", err)
+	}
+	if _, _, err := loadGate(".", "absent"); err == nil {
+		t.Error("a missing gate must be an error")
 	}
 }
 
@@ -210,18 +247,20 @@ func TestShippedWorkloadsParse(t *testing.T) {
 			t.Errorf("item %q ships pre-annotated [d%d]; the triage workload must start bare", id, d)
 		}
 	}
-	arms, err := loadArms(filepath.Join("workloads", "tinygo.arms.tsv"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(arms) < 2 {
-		t.Fatalf("expected several walk arms, got %v", arms)
-	}
-	for name, flags := range arms {
-		for i, f := range flags {
-			if f == "-routes" && i+1 < len(flags) {
-				if _, err := router.ParseRoutes(flags[i+1]); err != nil {
-					t.Errorf("arm %q has an unparseable route spec: %v", name, err)
+	for _, workload := range []string{"tinygo", "hardgo"} {
+		arms, err := loadArms(filepath.Join("workloads", workload+".arms.tsv"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(arms) < 2 {
+			t.Fatalf("%s: expected several walk arms, got %v", workload, arms)
+		}
+		for name, flags := range arms {
+			for i, f := range flags {
+				if f == "-routes" && i+1 < len(flags) {
+					if _, err := router.ParseRoutes(flags[i+1]); err != nil {
+						t.Errorf("%s arm %q has an unparseable route spec: %v", workload, name, err)
+					}
 				}
 			}
 		}
