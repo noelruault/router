@@ -1,0 +1,36 @@
+{
+  "arms": [
+    "flat-sonnet"
+  ],
+  "k": 1,
+  "mode": "walk",
+  "model": "claude-haiku-4-5",
+  "results": [
+    {
+      "arm": "flat-sonnet",
+      "run": 1,
+      "flags": [
+        "-no-triage",
+        "-model",
+        "claude-sonnet-5"
+      ],
+      "accepted": [
+        "item01"
+      ],
+      "rejected": null,
+      "checked_off": 1,
+      "cost_usd": 0.31433039999999995,
+      "in_tok": 16,
+      "out_tok": 1587,
+      "cache_read_tok": 383238,
+      "cycles": 1,
+      "failed_cycles": 0,
+      "escalated_cycles": 0,
+      "secs": 47,
+      "exit": 0
+    }
+  ],
+  "routes": "1-2:haiku,3-4:sonnet,5:opus",
+  "ts": "2026-07-31T13:08:33Z",
+  "workload": "hardgo"
+}

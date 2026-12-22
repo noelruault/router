@@ -1,0 +1,1 @@
+Read {{plan}}. For each unchecked '- [ ]' checklist item that lacks a [dN] difficulty marker, add one (N=1 trivial ... 5 hard) right after the item's backticked id, or right after the checkbox if it has no id. Edit the file in place. Change nothing else, and stop.

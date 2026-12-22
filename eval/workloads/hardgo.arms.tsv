@@ -1,0 +1,8 @@
+# name<TAB>flags. Gate comes from hardgo.gate. See SCOPE.md w04: this workload exists to DEFEAT a cheap model,
+# so the flat-* arms are the verification (haiku must fail something a stronger model passes), not just baselines.
+flat-haiku	-no-triage -model claude-haiku-4-5
+flat-sonnet	-no-triage -model claude-sonnet-5
+flat-opus	-no-triage -model claude-opus-4-8
+routed	-no-triage -routes 1-2:claude-haiku-4-5,3-4:claude-sonnet-5,5:claude-opus-4-8
+under	-no-triage -routes 1-4:claude-haiku-4-5,5:claude-sonnet-5
+under-escalate	-no-triage -escalate -routes 1-4:claude-haiku-4-5,5:claude-sonnet-5

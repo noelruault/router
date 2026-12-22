@@ -1,0 +1,59 @@
+{
+  "arms": [
+    "flat-haiku"
+  ],
+  "k": 2,
+  "mode": "walk",
+  "model": "claude-haiku-4-5",
+  "results": [
+    {
+      "arm": "flat-haiku",
+      "run": 1,
+      "flags": [
+        "-no-triage",
+        "-model",
+        "claude-haiku-4-5"
+      ],
+      "accepted": null,
+      "rejected": [
+        "item03"
+      ],
+      "checked_off": 1,
+      "cost_usd": 0.0934603,
+      "in_tok": 53,
+      "out_tok": 3126,
+      "cache_read_tok": 268333,
+      "cycles": 1,
+      "failed_cycles": 0,
+      "escalated_cycles": 0,
+      "secs": 34,
+      "exit": 0
+    },
+    {
+      "arm": "flat-haiku",
+      "run": 2,
+      "flags": [
+        "-no-triage",
+        "-model",
+        "claude-haiku-4-5"
+      ],
+      "accepted": null,
+      "rejected": [
+        "item03"
+      ],
+      "checked_off": 1,
+      "cost_usd": 0.1076025,
+      "in_tok": 68,
+      "out_tok": 3523,
+      "cache_read_tok": 342935,
+      "cycles": 1,
+      "failed_cycles": 0,
+      "escalated_cycles": 0,
+      "secs": 45,
+      "exit": 0
+    }
+  ],
+  "routes": "1-2:haiku,3-4:sonnet,5:opus",
+  "ts": "2026-07-31T12:47:19Z",
+  "workload": "hardgo"
+}

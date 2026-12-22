@@ -1,0 +1,11 @@
+# name<TAB>flags for `router run plan.md`. The gate comes from tinygo.gate, so arms stay whitespace-splittable.
+# routed / routed-effort isolate the per-band effort port: same models, one carries effort suffixes.
+routed	-no-triage -routes 1-2:claude-haiku-4-5,3-4:claude-sonnet-5,5:claude-opus-4-8
+routed-effort	-no-triage -routes 1-2:claude-haiku-4-5:low,3-4:claude-sonnet-5:medium,5:claude-opus-4-8:high
+# under / under-escalate isolate the escalate port: the SAME deliberately-too-cheap table, one retries a band up.
+under	-no-triage -routes 1-4:claude-haiku-4-5,5:claude-sonnet-5
+under-escalate	-no-triage -escalate -routes 1-4:claude-haiku-4-5,5:claude-sonnet-5
+# flat-* are the missing "no router" baselines: one model for every item, no table (w08).
+flat-haiku	-no-triage -model claude-haiku-4-5
+flat-sonnet	-no-triage -model claude-sonnet-5
+flat-opus	-no-triage -model claude-opus-4-8

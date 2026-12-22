@@ -1,0 +1,113 @@
+{
+  "arms": [
+    "routed",
+    "routed-effort",
+    "under",
+    "under-escalate"
+  ],
+  "k": 1,
+  "mode": "walk",
+  "model": "claude-haiku-4-5",
+  "results": [
+    {
+      "arm": "routed",
+      "run": 1,
+      "flags": [
+        "-no-triage",
+        "-routes",
+        "1-2:claude-haiku-4-5,3-4:claude-sonnet-5,5:claude-opus-4-8"
+      ],
+      "accepted": [
+        "item01",
+        "item02",
+        "item03",
+        "item04",
+        "item05"
+      ],
+      "rejected": null,
+      "checked_off": 5,
+      "cost_usd": 1.5260327,
+      "cycles": 5,
+      "failed_cycles": 0,
+      "escalated_cycles": 0,
+      "secs": 188,
+      "exit": 0
+    },
+    {
+      "arm": "routed-effort",
+      "run": 1,
+      "flags": [
+        "-no-triage",
+        "-routes",
+        "1-2:claude-haiku-4-5:low,3-4:claude-sonnet-5:medium,5:claude-opus-4-8:high"
+      ],
+      "accepted": [
+        "item01",
+        "item02",
+        "item03",
+        "item04",
+        "item05"
+      ],
+      "rejected": null,
+      "checked_off": 5,
+      "cost_usd": 1.4178355000000002,
+      "cycles": 5,
+      "failed_cycles": 0,
+      "escalated_cycles": 0,
+      "secs": 142,
+      "exit": 0
+    },
+    {
+      "arm": "under",
+      "run": 1,
+      "flags": [
+        "-no-triage",
+        "-routes",
+        "1-4:claude-haiku-4-5,5:claude-sonnet-5"
+      ],
+      "accepted": [
+        "item01",
+        "item02",
+        "item03",
+        "item04",
+        "item05"
+      ],
+      "rejected": null,
+      "checked_off": 5,
+      "cost_usd": 0.6063502,
+      "cycles": 5,
+      "failed_cycles": 0,
+      "escalated_cycles": 0,
+      "secs": 158,
+      "exit": 0
+    },
+    {
+      "arm": "under-escalate",
+      "run": 1,
+      "flags": [
+        "-no-triage",
+        "-escalate",
+        "-routes",
+        "1-4:claude-haiku-4-5,5:claude-sonnet-5"
+      ],
+      "accepted": [
+        "item01",
+        "item02",
+        "item03",
+        "item04",
+        "item05"
+      ],
+      "rejected": null,
+      "checked_off": 5,
+      "cost_usd": 0.6479446,
+      "cycles": 5,
+      "failed_cycles": 0,
+      "escalated_cycles": 0,
+      "secs": 152,
+      "exit": 0
+    }
+  ],
+  "routes": "1-2:haiku,3-4:sonnet,5:opus",
+  "ts": "2026-07-30T16:37:42Z",
+  "workload": "tinygo"
+}

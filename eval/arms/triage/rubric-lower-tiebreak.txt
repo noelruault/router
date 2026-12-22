@@ -1,0 +1,13 @@
+Read {{plan}}. For each unchecked '- [ ]' checklist item that lacks a [dN] difficulty marker, add one right after the item's backticked id, or right after the checkbox if it has no id. Edit the file in place. Change nothing else, and stop.
+
+Difficulty is about the reasoning the work needs, not the size of the diff:
+
+- d1 mechanical, no judgement: rename, comment or doc tweak, config value, boilerplate.
+- d2 straightforward: CRUD, plain data structures, CLI wiring, simple parsing (one file whose shape is obvious from the item text).
+- d3 multi-file but well understood: a small package plus its tests, a local refactor, non-trivial logic with no subtle ordering.
+- d4 subtle: state machines, non-trivial algorithms, cross-cutting refactors, error and edge-case-heavy paths, where correctness depends on cases that are easy to miss.
+- d5 hard: concurrency (goroutines, channels, mutexes, worker pools), graph algorithms (topological sort, cycle detection, BFS/DFS), dynamic programming, signal handling, security-critical logic, novel architecture, or correctness that depends on subtle ordering.
+
+An item that uses any d5 primitive IS d5 however small its diff looks. Under-marking is the expensive mistake: it routes the work that most needs the strongest model to the cheapest one, which then fails the gate and costs a second cycle.
+
+When two bands both fit an item, take the LOWER one. Only reach for the higher band when the item names work the lower band's description does not cover.

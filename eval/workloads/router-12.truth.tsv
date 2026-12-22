@@ -1,0 +1,12 @@
+t01	1	mechanical text edit, no judgement
+t02	1	config value change
+t03	2	CLI wiring, obvious shape
+t04	2	plain formatting logic + table test
+t05	2	simple parsing of one annotation
+t06	3	small package plus tests
+t07	3	local refactor, non-trivial, no subtle ordering
+t08	4	subtle: state across cycles, renumber/reorder/delete edge cases
+t09	4	dependency gate + cycle detection (graph reasoning, keyword-explicit)
+t10	5	concurrency implied, not named: shared claim + concurrent ledger append
+t11	5	signal handling and teardown ordering (semi-explicit: names SIGINT)
+t12	5	topological order + scheduling implied, not named

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# A stand-in for the `claude` CLI that makes no network call and costs nothing.
+# Put this directory first on PATH to watch router walk a plan: it writes <ticket-id>.txt where a real cycle would do the work.
+set -euo pipefail
+
+prompt="${*: -1}"
+id="${prompt#*\`}"
+id="${id%%\`*}"
+[[ "$id" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "fake claude: no backticked ticket id in the prompt" >&2; exit 1; }
+
+echo "built by the stand-in" > "$id.txt"
+printf '{"type":"result","subtype":"success","is_error":false,"result":"wrote %s.txt","num_turns":3,"total_cost_usd":0.01,"usage":{"input_tokens":1200,"output_tokens":340,"cache_read_input_tokens":45000}}\n' "$id"
